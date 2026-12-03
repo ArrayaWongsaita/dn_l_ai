@@ -4,6 +4,7 @@ node_modules/
 # secrets
 .env
 .env.*
+!.env.example
 
 # local databases / caches (recreated by the lessons)
 prisma/dev.db

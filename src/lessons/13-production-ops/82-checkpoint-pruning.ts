@@ -2,7 +2,7 @@ import { END, START, StateGraph, StateSchema } from "@langchain/langgraph";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import pg from "pg";
 import * as z from "zod";
-import { getDatabaseUrl } from "../../configs/env.config.js";
+import { env } from "../../configs/env.config.js";
 
 /**
  * Lesson 82: Checkpoint pruning
@@ -18,7 +18,7 @@ import { getDatabaseUrl } from "../../configs/env.config.js";
  * ข้อควรระวัง: ลบ checkpoint เก่าแล้วจะ time travel (lesson 48) กลับไปจุดนั้นไม่ได้
  */
 
-const connectionString = getDatabaseUrl();
+const connectionString = env.LANGGRAPH_DATABASE_URL;
 
 const threadId = "prune-demo-1";
 const config = { configurable: { thread_id: threadId } };

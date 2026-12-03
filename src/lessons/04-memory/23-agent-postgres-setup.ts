@@ -3,7 +3,7 @@ import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { createAgent } from "langchain";
 import { llm } from "../../configs/langchain.config.js";
 import { calculateTool } from "../../tools/calculator.langchain.js";
-import { getDatabaseUrl } from "../../configs/env.config.js";
+import { env } from "../../configs/env.config.js";
 
 /**
  * Lesson 23: Postgres checkpointer — setup
@@ -20,7 +20,7 @@ import { getDatabaseUrl } from "../../configs/env.config.js";
  * งาน vector ทั้งหมดในคอร์สนี้ใช้ sqlite-vec
  */
 
-const connectionString = getDatabaseUrl();
+const connectionString = env.LANGGRAPH_DATABASE_URL;
 
 const checkpointer = PostgresSaver.fromConnString(connectionString);
 

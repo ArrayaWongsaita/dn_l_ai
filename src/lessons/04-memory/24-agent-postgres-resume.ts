@@ -3,7 +3,7 @@ import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { createAgent } from "langchain";
 import pg from "pg";
 import { llm } from "../../configs/langchain.config.js";
-import { getDatabaseUrl } from "../../configs/env.config.js";
+import { env } from "../../configs/env.config.js";
 
 /**
  * Lesson 24: Postgres — คุยต่อหลัง "รีสตาร์ท"
@@ -15,7 +15,7 @@ import { getDatabaseUrl } from "../../configs/env.config.js";
  * จากนั้นตรวจดูว่ามี checkpoint อยู่ใน DB จริง
  */
 
-const connectionString = getDatabaseUrl();
+const connectionString = env.LANGGRAPH_DATABASE_URL;
 
 const threadId = "pg-resume-1";
 const config = { configurable: { thread_id: threadId } };

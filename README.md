@@ -63,6 +63,12 @@ pnpm run 00
 
 ## .env
 
+คัดลอก `.env.example` เป็น `.env` แล้วใส่ค่าจริง (ทุกตัวต้องมี — ตรวจด้วย `src/schemas/env.schema.ts`)
+
+```bash
+cp .env.example .env
+```
+
 ```env
 API_KEY=...
 BASE_URL=https://...        # OpenAI-compatible endpoint
