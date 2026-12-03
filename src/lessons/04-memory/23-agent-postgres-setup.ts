@@ -1,9 +1,9 @@
-import "dotenv/config";
 import { HumanMessage } from "@langchain/core/messages";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { createAgent } from "langchain";
 import { llm } from "../../configs/langchain.config.js";
 import { calculateTool } from "../../tools/calculator.langchain.js";
+import { getDatabaseUrl } from "../../configs/env.config.js";
 
 /**
  * Lesson 23: Postgres checkpointer — setup
@@ -20,11 +20,7 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * งาน vector ทั้งหมดในคอร์สนี้ใช้ sqlite-vec
  */
 
-const connectionString = process.env.LANGGRAPH_DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("ยังไม่ได้ตั้งค่า LANGGRAPH_DATABASE_URL ใน .env");
-}
+const connectionString = getDatabaseUrl();
 
 const checkpointer = PostgresSaver.fromConnString(connectionString);
 

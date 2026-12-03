@@ -1,9 +1,9 @@
-import "dotenv/config";
 import { HumanMessage } from "@langchain/core/messages";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import { createAgent } from "langchain";
 import pg from "pg";
 import { llm } from "../../configs/langchain.config.js";
+import { getDatabaseUrl } from "../../configs/env.config.js";
 
 /**
  * Lesson 24: Postgres — คุยต่อหลัง "รีสตาร์ท"
@@ -15,11 +15,7 @@ import { llm } from "../../configs/langchain.config.js";
  * จากนั้นตรวจดูว่ามี checkpoint อยู่ใน DB จริง
  */
 
-const connectionString = process.env.LANGGRAPH_DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("ยังไม่ได้ตั้งค่า LANGGRAPH_DATABASE_URL ใน .env");
-}
+const connectionString = getDatabaseUrl();
 
 const threadId = "pg-resume-1";
 const config = { configurable: { thread_id: threadId } };

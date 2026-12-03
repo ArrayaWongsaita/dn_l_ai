@@ -1,8 +1,8 @@
-import "dotenv/config";
 import { END, START, StateGraph, StateSchema } from "@langchain/langgraph";
 import { PostgresSaver } from "@langchain/langgraph-checkpoint-postgres";
 import pg from "pg";
 import * as z from "zod";
+import { getDatabaseUrl } from "../../configs/env.config.js";
 
 /**
  * Lesson 82: Checkpoint pruning
@@ -18,11 +18,7 @@ import * as z from "zod";
  * ข้อควรระวัง: ลบ checkpoint เก่าแล้วจะ time travel (lesson 48) กลับไปจุดนั้นไม่ได้
  */
 
-const connectionString = process.env.LANGGRAPH_DATABASE_URL;
-
-if (!connectionString) {
-  throw new Error("ยังไม่ได้ตั้งค่า LANGGRAPH_DATABASE_URL ใน .env");
-}
+const connectionString = getDatabaseUrl();
 
 const threadId = "prune-demo-1";
 const config = { configurable: { thread_id: threadId } };
