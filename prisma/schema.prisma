@@ -1,0 +1,17 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model Expense {
+  id           Int      @id @default(autoincrement())
+  title        String
+  amountSatang Int
+  category     String?
+  spentAt      DateTime @default(now())
+  createdAt    DateTime @default(now())
+}
