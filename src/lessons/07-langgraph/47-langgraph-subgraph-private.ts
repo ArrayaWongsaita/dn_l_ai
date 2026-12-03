@@ -19,78 +19,18 @@ import * as z from "zod";
  * - ไม่ระบุ (default)   → per-invocation (จำเฉพาะภายใน invocation นั้น)
  */
 
-// ---------- ตอนที่ 1: private state ----------
-const SubState = new StateSchema({
-  bar: z.string(),
-});
+// ---------- ข้อ 1: private state ----------
+// subgraph ใช้ state { bar } (แปลงเป็นตัวพิมพ์ใหญ่), parent ใช้ state { foo, result }
+// ให้ node "callSub" ของ parent เรียก subgraph แล้ว map foo → bar และ bar → result
+// invoke ด้วย foo "hello private state" แล้วพิมพ์ผล
+// แนวทาง: state คนละชุด จึงต้อง await subgraph.invoke(...) ภายใน node แล้ว map input/output เอง
+// 👉 เขียนโค้ดตรงนี้
 
-const subgraph = new StateGraph(SubState)
-  .addNode("upper", (state) => ({ bar: state.bar.toUpperCase() }))
-  .addEdge(START, "upper")
-  .addEdge("upper", END)
-  .compile();
-
-const ParentState = new StateSchema({
-  foo: z.string(),
-  result: z.string().default(""),
-});
-
-const parent = new StateGraph(ParentState)
-  .addNode("callSub", async (state) => {
-    // map parent → subgraph
-    const output = await subgraph.invoke({ bar: state.foo });
-
-    // map subgraph → parent
-    return { result: output.bar };
-  })
-  .addEdge(START, "callSub")
-  .addEdge("callSub", END)
-  .compile();
-
-console.log("private state:", await parent.invoke({ foo: "hello private state" }));
-
-// ---------- ตอนที่ 2: persistence modes ----------
-// subgraph มี count เป็น private state (parent ไม่มี key นี้)
-// parent เก็บแค่ result ที่ subgraph ส่งกลับมา
-const CounterSubState = new StateSchema({
-  count: z.number().default(0),
-  result: z.number().default(0),
-});
-
-const counterBuilder = new StateGraph(CounterSubState)
-  .addNode("increment", (state) => ({
-    count: state.count + 1,
-    result: state.count + 1,
-  }))
-  .addEdge(START, "increment")
-  .addEdge("increment", END);
-
-const statelessSub = counterBuilder.compile({ checkpointer: false });
-const perThreadSub = counterBuilder.compile({ checkpointer: true });
-
-const CounterParentState = new StateSchema({
-  result: z.number().default(0),
-});
-
-const makeCounterParent = (child: typeof statelessSub) =>
-  new StateGraph(CounterParentState)
-    .addNode("child", child)
-    .addEdge(START, "child")
-    .addEdge("child", END)
-    .compile({ checkpointer: new MemorySaver() });
-
-const statelessParent = makeCounterParent(statelessSub);
-const statelessConfig = { configurable: { thread_id: "subgraph-stateless" } };
-await statelessParent.invoke({ result: 0 }, statelessConfig);
-const statelessSecond = await statelessParent.invoke({}, statelessConfig);
-
-const threadParent = makeCounterParent(perThreadSub);
-const threadConfig = { configurable: { thread_id: "subgraph-per-thread" } };
-await threadParent.invoke({ result: 0 }, threadConfig);
-const threadSecond = await threadParent.invoke({}, threadConfig);
-
-console.log("\nstateless second:", statelessSecond);
-console.log("per-thread second:", threadSecond);
-
-// stateless     → count กลับไปเริ่มที่ 1 ทุกครั้ง
-// per-thread    → count สะสมเป็น 2
+// ---------- ข้อ 2: persistence modes ของ subgraph ----------
+// subgraph นับ count (private) แล้วส่ง result กลับ — parent มีแค่ result และ compile ด้วย MemorySaver
+// compile subgraph 2 แบบ: stateless และ per-thread แล้วใส่เป็น node "child" ของ parent แยกกัน
+// invoke แต่ละ parent 2 ครั้งใน thread เดียวกัน แล้วเทียบผลครั้งที่สอง
+//   stateless  → result กลับไปเป็น 1 ทุกครั้ง
+//   per-thread → result สะสมเป็น 2
+// แนวทาง: subgraph.compile({ checkpointer: false }) กับ compile({ checkpointer: true })
+// 👉 เขียนโค้ดตรงนี้

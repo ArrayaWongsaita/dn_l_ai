@@ -32,77 +32,19 @@ type StreamChunk = {
   } | null;
 };
 
-async function streamChat(
-  prompt: string,
-  signal?: AbortSignal,
-): Promise<string> {
-  const response = await llmClient.post(
-    "/chat/completions",
-    {
-      model: env.LLM_MODEL,
-      messages: [
-        { role: "system", content: "ตอบสั้น ๆ" },
-        { role: "user", content: prompt },
-      ],
-      stream: true,
-      stream_options: { include_usage: true }, // ขอ usage ใน chunk สุดท้ายด้วย
-      temperature: 0,
-    },
-    {
-      responseType: "stream", // สำคัญ: ให้ axios คืน Readable stream ไม่ใช่ JSON
-      signal,
-    },
-  );
+// ---------- ข้อ 1: เขียน streamChat(prompt, signal?) ----------
+// ส่ง request แบบ stream แล้วพิมพ์ข้อความทีละ delta ทันทีที่มาถึง (ไม่ขึ้นบรรทัดใหม่)
+// เมื่อจบ คืนข้อความเต็ม และพิมพ์ usage จาก chunk สุดท้าย
+// แนวทาง: body มี stream: true + stream_options: { include_usage: true },
+//          config มี responseType: "stream" + signal — อ่านทีละบรรทัดด้วย readline.createInterface
+// 👉 เขียนโค้ดตรงนี้
 
-  // readline ช่วยรวม fragment ที่ตัดกลางบรรทัดให้เป็น line ที่สมบูรณ์
-  const lines = readline.createInterface({ input: response.data });
-  let answer = "";
+// ---------- ข้อ 2: streaming แบบปกติ ----------
+// เรียก streamChat("เล่าเรื่องตลกสั้น ๆ 1 เรื่อง") แล้วพิมพ์ว่าได้กี่ตัวอักษร
+// แนวทาง: ค่าที่ streamChat คืนคือข้อความที่ต่อ delta ครบแล้ว
+// 👉 เขียนโค้ดตรงนี้
 
-  for await (const line of lines) {
-    if (!line.startsWith("data:")) continue;
-
-    const payload = line.slice("data:".length).trim();
-    if (payload === "[DONE]") break;
-
-    const chunk: StreamChunk = JSON.parse(payload);
-    const delta = chunk.choices?.[0]?.delta?.content;
-
-    if (delta) {
-      process.stdout.write(delta);
-      answer += delta;
-    }
-
-    if (chunk.usage) {
-      console.log("\n\nusage:", chunk.usage);
-    }
-  }
-
-  return answer;
-}
-
-// ---------- 1) streaming แบบปกติ ----------
-console.log("--- streaming ---");
-const answer = await streamChat("เล่าเรื่องตลกสั้น ๆ 1 เรื่อง");
-console.log(`\n\nรวม ${answer.length} ตัวอักษร`);
-
-// ---------- 2) ยกเลิกกลางทางด้วย AbortController ----------
-// ใช้เมื่อผู้ใช้กดปุ่ม stop — ไม่ต้องรอโมเดลตอบจบ
-console.log("\n--- abort หลัง 3 วินาที ---");
-const controller = new AbortController();
-setTimeout(() => controller.abort(), 3000);
-
-try {
-  await streamChat(
-    "เขียนเรื่องยาว ๆ เกี่ยวกับทะเล 10 ประโยค",
-    controller.signal,
-  );
-} catch (error) {
-  if (
-    axios.isCancel(error) ||
-    (error instanceof Error && error.name === "AbortError")
-  ) {
-    console.log("\n[aborted] ยกเลิกคำตอบกลางทางแล้ว (ไม่ต้องรอจนจบ)");
-  } else {
-    throw error;
-  }
-}
+// ---------- ข้อ 3: ยกเลิกกลางทางด้วย AbortController ----------
+// ขอเรื่องยาว ๆ แล้วยกเลิกหลัง 3 วินาที พิมพ์ "[aborted]" เมื่อถูกยกเลิก (error อื่นให้ throw ต่อ)
+// แนวทาง: new AbortController() + setTimeout(() => controller.abort(), 3000) — แยก error ด้วย axios.isCancel
+// 👉 เขียนโค้ดตรงนี้

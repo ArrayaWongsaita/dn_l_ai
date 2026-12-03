@@ -20,38 +20,18 @@ const agent = createAgent({
   checkpointer: new MemorySaver(),
 });
 
-const configA = { configurable: { thread_id: "user-a" } };
-const configB = { configurable: { thread_id: "user-b" } };
+// ---------- ข้อ 1: สอง thread ไม่ปนกัน ----------
+// thread "user-a" บอกว่า "ฉันชื่ออลิส", thread "user-b" บอกว่า "ฉันชื่อบ๊อบ"
+// แล้วถาม "ฉันชื่ออะไร" ในแต่ละ thread — ต้องได้ชื่อคนละคน
+// แนวทาง: config คนละ thread_id กับ agent ตัวเดียวกัน
+// 👉 เขียนโค้ดตรงนี้
 
-await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่ออลิส")] },
-  configA,
-);
-await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่อบ๊อบ")] },
-  configB,
-);
+// ---------- ข้อ 2: ตรวจ state ของ thread A ----------
+// พิมพ์ว่า thread A มีกี่ messages
+// แนวทาง: agent.graph.getState(config) — messages อยู่ใน state.values.messages (cast เป็น BaseMessage[])
+// 👉 เขียนโค้ดตรงนี้
 
-// ถามกลับคนละ thread → ต้องได้ชื่อคนละคน
-const askA = await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่ออะไร")] },
-  configA,
-);
-const askB = await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่ออะไร")] },
-  configB,
-);
-
-console.log("thread A:", askA.messages.at(-1)?.text);
-console.log("thread B:", askB.messages.at(-1)?.text);
-
-// ---------- ตรวจ state ของ thread A ----------
-const state = await agent.graph.getState(configA);
-const messages = state.values.messages as BaseMessage[];
-console.log("\nthread A มี", messages.length, "messages");
-
-// ---------- ดู checkpoint history ----------
-console.log("checkpoints ของ thread A:");
-for await (const snapshot of agent.graph.getStateHistory(configA)) {
-  console.log("- step:", snapshot.metadata?.step, "| next:", snapshot.next);
-}
+// ---------- ข้อ 3: ดู checkpoint history ----------
+// พิมพ์ step และ next ของทุก checkpoint ใน thread A
+// แนวทาง: for await ... of agent.graph.getStateHistory(config) — ได้จากใหม่ไปเก่า
+// 👉 เขียนโค้ดตรงนี้

@@ -14,12 +14,10 @@ import { llm } from "../../configs/langchain.config.js";
  * - ควร calibrate กับคนเป็นระยะ
  */
 
-const judgeSchema = z.object({
-  score: z.number().min(1).max(5),
-  reason: z.string(),
-});
-
-const judge = llm.withStructuredOutput(judgeSchema);
+// ---------- ข้อ 1: judge ----------
+// schema ของผลตัดสิน: score (1–5) และ reason (string) แล้วสร้าง judge ที่คืน object ตาม schema
+// แนวทาง: llm.withStructuredOutput(schema)
+// 👉 เขียนโค้ดตรงนี้
 
 const cases = [
   {
@@ -32,20 +30,8 @@ const cases = [
   },
 ];
 
-for (const item of cases) {
-  const verdict = await judge.invoke([
-    new HumanMessage(
-      [
-        "ให้คะแนนคำตอบ 1-5 ตามความถูกต้องและชัดเจน",
-        "ตอบเป็น JSON ตาม schema",
-        "",
-        `คำถาม: ${item.question}`,
-        `คำตอบ: ${item.answer}`,
-      ].join("\n"),
-    ),
-  ]);
-
-  const pass = verdict.score >= 4;
-  console.log(`${pass ? "PASS" : "FAIL"} score=${verdict.score}`);
-  console.log("  reason:", verdict.reason);
-}
+// ---------- ข้อ 2: ให้คะแนนตาม rubric ----------
+// ส่งแต่ละ case ให้ judge พร้อม rubric "ให้คะแนน 1-5 ตามความถูกต้องและชัดเจน"
+// ผ่านเมื่อ score >= 4 พิมพ์ PASS/FAIL + score + reason
+// แนวทาง: prompt มี rubric, คำถาม และคำตอบที่จะตรวจ
+// 👉 เขียนโค้ดตรงนี้

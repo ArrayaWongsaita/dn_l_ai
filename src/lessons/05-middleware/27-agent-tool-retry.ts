@@ -31,22 +31,13 @@ const flakyTool = tool(
   },
 );
 
-const retryMiddleware = toolRetryMiddleware({
-  maxRetries: 3,
-  initialDelayMs: 50,
-  jitter: false,
-});
+// ---------- ข้อ 1: ตั้งค่า toolRetryMiddleware ----------
+// ให้ retry ได้สูงสุด 3 ครั้ง เริ่มรอ 50ms และปิด jitter (ให้ผลซ้ำได้)
+// แนวทาง: toolRetryMiddleware({ maxRetries, initialDelayMs, jitter })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [flakyTool],
-  systemPrompt: "ใช้ tool flaky_lookup ทุกครั้งที่ถูกขอให้ค้นหา",
-  middleware: [retryMiddleware],
-});
-
-const result = await agent.invoke({
-  messages: [new HumanMessage("ช่วยค้นหา hello ให้หน่อย")],
-});
-
-console.log("attempts ที่ tool ถูกเรียก:", attempts);
-console.log("AI:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: agent ที่ใช้ flakyTool + retry ----------
+// สร้าง agent ที่มี flakyTool และ middleware ข้อ 1 แล้วขอ "ช่วยค้นหา hello ให้หน่อย"
+// พิมพ์จำนวน attempts (ควรเป็น 3) และคำตอบสุดท้าย
+// แนวทาง: option middleware: [...] ของ createAgent
+// 👉 เขียนโค้ดตรงนี้

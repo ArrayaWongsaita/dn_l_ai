@@ -16,37 +16,14 @@ import { llm } from "../../configs/langchain.config.js";
  * ไฟล์อยู่บน virtual filesystem (StateBackend) ไม่ได้เขียนลงดิสก์จริง
  */
 
-const agent = await createDeepAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: [
-    "คุณเป็นผู้ช่วยภาษาไทย",
-    "ใช้ write_file เมื่อถูกขอให้จดบันทึก",
-    "ใช้ read_file เมื่อถูกขอให้อ่านไฟล์",
-    "ตอบสั้น ๆ",
-  ].join("\n"),
-  middleware: [todoListMiddleware()],
-});
+// ---------- ข้อ 1: deep agent + planning ----------
+// สร้าง deep agent (tools: []) ที่ systemPrompt บอกให้ใช้ write_file เมื่อจดบันทึก และ read_file เมื่ออ่านไฟล์
+// และเพิ่มความสามารถวางแผนงาน (write_todos)
+// แนวทาง: option middleware: [todoListMiddleware()] — write_file/read_file มีให้ในตัวแล้ว
+// 👉 เขียนโค้ดตรงนี้
 
-const result = await agent.invoke({
-  messages: [
-    new HumanMessage(
-      "ช่วยเขียนไฟล์ /notes.md ว่า 'ซื้อนมและไข่' แล้วอ่านกลับมาให้ดูหน่อย",
-    ),
-  ],
-});
-
-console.log("tool calls:");
-// มอง messages เป็น BaseMessage[] เพื่อให้ AIMessage.isInstance() narrow type ได้ถูก
-const messages: BaseMessage[] = result.messages;
-
-for (const message of messages) {
-  if (!AIMessage.isInstance(message)) continue;
-
-  for (const call of message.tool_calls ?? []) {
-    console.log("-", call.name, JSON.stringify(call.args));
-  }
-}
-
-console.log("\nmessages:", result.messages.length);
-console.log("final:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: เขียนแล้วอ่านไฟล์ ----------
+// ขอ "ช่วยเขียนไฟล์ /notes.md ว่า 'ซื้อนมและไข่' แล้วอ่านกลับมาให้ดูหน่อย"
+// พิมพ์ชื่อ + args ของทุก tool call, จำนวน messages และคำตอบสุดท้าย
+// แนวทาง: มอง result.messages เป็น BaseMessage[] แล้วใช้ AIMessage.isInstance(message)
+// 👉 เขียนโค้ดตรงนี้

@@ -25,50 +25,23 @@ const State = new StateSchema({
   value: z.number().default(0),
 });
 
-const builder = new StateGraph(State)
-  .addNode(
-    "flaky",
-    () => {
-      attempts += 1;
+// ---------- ข้อ 1: node ที่ retry ตัวเอง ----------
+// node "flaky" เพิ่ม attempts ทุกครั้ง throw error 2 ครั้งแรก แล้วครั้งที่ 3 คืน value: 42
+// ตั้ง retry ได้สูงสุด 3 ครั้ง (รวมครั้งแรก) เริ่มรอ 20ms ทวีคูณ 2 ปิด jitter
+// เก็บ builder (ยังไม่ compile) ไว้ใช้ในข้อ 3
+// แนวทาง: option ที่ 3 ของ addNode: { retryPolicy: { maxAttempts, initialInterval, backoffFactor, jitter } }
+// 👉 เขียนโค้ดตรงนี้
 
-      if (attempts < 3) {
-        throw new Error(`temporary failure #${attempts}`);
-      }
+// ---------- ข้อ 2: invoke ----------
+// compile แบบไม่มี checkpointer แล้ว invoke พิมพ์ result และ attempts (ต้องเป็น 3)
+// แนวทาง: ไม่ต้องเขียน try/catch เอง
+// 👉 เขียนโค้ดตรงนี้
 
-      return { value: 42 };
-    },
-    {
-      retryPolicy: {
-        maxAttempts: 3,
-        initialInterval: 20,
-        backoffFactor: 2,
-        jitter: false,
-      },
-    },
-  )
-  .addEdge(START, "flaky")
-  .addEdge("flaky", END);
-
-const graph = builder.compile();
-
-const result = await graph.invoke({});
-
-console.log("result:", result);
-console.log("attempts:", attempts);
-
-// ---------- durability ----------
-// durability ควบคุมจังหวะการเขียน checkpoint → มีผลเฉพาะ graph ที่มี checkpointer
-// "exit"  → เขียนครั้งเดียวตอนจบ (เร็วสุด แต่ถ้าโปรเซสตายกลางทางจะ resume ไม่ได้)
-// "async" → เขียนแบบไม่รอ ระหว่างเริ่ม step ถัดไป (ค่าเริ่มต้น สมดุล)
-// "sync"  → รอเขียนเสร็จก่อนเริ่ม step ถัดไป (ปลอดภัยสุด)
-const durableGraph = builder.compile({ checkpointer: new MemorySaver() });
-const config = { configurable: { thread_id: "durability-demo-1" } };
-
-const durable = await durableGraph.invoke({}, { ...config, durability: "sync" });
-console.log("\ndurability=sync:", durable);
-
-let checkpoints = 0;
-for await (const _snapshot of durableGraph.getStateHistory(config)) {
-  checkpoints += 1;
-}
-console.log("checkpoints ที่บันทึก:", checkpoints);
+// ---------- ข้อ 3: durability ----------
+// compile builder อีกครั้งพร้อม MemorySaver แล้ว invoke ด้วย durability "sync"
+// พิมพ์ผล และนับจำนวน checkpoint ที่บันทึก
+//   "exit"  → เขียนครั้งเดียวตอนจบ (เร็วสุด แต่ resume กลางทางไม่ได้)
+//   "async" → เขียนแบบไม่รอ (ค่าเริ่มต้น)
+//   "sync"  → รอเขียนเสร็จก่อนเริ่ม step ถัดไป (ปลอดภัยสุด)
+// แนวทาง: invoke({}, { ...config, durability: "sync" }) แล้วนับด้วย getStateHistory
+// 👉 เขียนโค้ดตรงนี้

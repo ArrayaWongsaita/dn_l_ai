@@ -22,62 +22,24 @@ type Message = {
   content: string;
 };
 
-async function chat(messages: Message[]): Promise<string> {
-  const response = await llmClient.post("/chat/completions", {
-    model: env.LLM_MODEL,
-    messages,
-    temperature: 0,
-  });
+// ---------- ข้อ 1: เขียนฟังก์ชัน chat ----------
+// รับ messages แล้วคืนข้อความคำตอบของโมเดล (ใช้ temperature: 0)
+// แนวทาง: llmClient.post("/chat/completions", { model, messages, ... }) — baseURL กับ header ตั้งไว้ให้แล้ว
+// 👉 เขียนโค้ดตรงนี้ (async function chat(messages: Message[]): Promise<string>)
 
-  return response.data.choices[0].message.content;
-}
-
-// ---------- 1) system = กำหนดบุคลิก/กฎของผู้ช่วย ----------
-// คำถามเดียวกัน แต่ system ต่างกัน ได้คำตอบคนละแบบ
+// ---------- ข้อ 2: system = กำหนดบุคลิก/กฎของผู้ช่วย ----------
+// ถามคำถามเดียวกัน 2 ครั้ง แต่ใช้ system ต่างกัน (เช่น โจรสลัด กับ ครูประถม) แล้วพิมพ์เทียบกัน
+// แนวทาง: ส่ง [{ role: "system", ... }, { role: "user", content: question }]
 const question = "วันนี้มีอะไรน่าสนใจ";
+// 👉 เขียนโค้ดตรงนี้
 
-const asPirate = await chat([
-  { role: "system", content: "คุณเป็นโจรสลัด ตอบสั้น ๆ ด้วยน้ำเสียงโจรสลัด" },
-  { role: "user", content: question },
-]);
+// ---------- ข้อ 3: assistant = few-shot ----------
+// สั่งให้โมเดลแปลงประโยคเป็น JSON {"sentiment": "positive" | "negative", "text": "..."}
+// โดยใส่ตัวอย่างคู่ user/assistant 1 คู่ก่อนประโยคจริง "วันนี้ฝนตกน่าเบื่อ"
+// แนวทาง: message role "assistant" ที่ใส่ไว้ก่อน = บอกโมเดลว่าคำตอบที่ดีหน้าตาแบบไหน
+// 👉 เขียนโค้ดตรงนี้
 
-const asTeacher = await chat([
-  { role: "system", content: "คุณเป็นครูประถม ตอบสั้น ๆ ด้วยภาษาง่าย ๆ ที่เด็กเข้าใจ" },
-  { role: "user", content: question },
-]);
-
-console.log(" pirate:", asPirate);
-console.log("teacher:", asTeacher);
-
-// ---------- 2) assistant = คำตอบของโมเดล / ใช้เป็น few-shot ----------
-// ใส่ assistant ก่อนหน้า = บอกโมเดลว่า "คำตอบที่ดีควรหน้าตาแบบนี้"
-// เทคนิคนี้เรียกว่า few-shot prompting
-const fewShot = await chat([
-  {
-    role: "system",
-    content: 'แปลงประโยคเป็น JSON {"sentiment": "positive" | "negative", "text": "..."} เท่านั้น',
-  },
-  { role: "user", content: "ฉันชอบข้าวผัดมาก" },
-  { role: "assistant", content: '{"sentiment":"positive","text":"ฉันชอบข้าวผัดมาก"}' },
-  { role: "user", content: "วันนี้ฝนตกน่าเบื่อ" },
-]);
-
-console.log("few-shot:", fewShot);
-
-// ---------- 3) เก็บประวัติ = โมเดลจำบริบทได้ ----------
-// โมเดลไม่มีความจำระหว่าง request
-// ทุกครั้งที่เรียก ต้องส่งประวัติบทสนทนาทั้งหมดไปด้วย
-const messages: Message[] = [
-  { role: "system", content: "ตอบสั้น ๆ" },
-  { role: "user", content: "ฉันชื่อนนท์" },
-];
-
-const firstReply = await chat(messages);
-console.log("assistant:", firstReply);
-
-// เก็บคำตอบของโมเดลกลับเข้า history แล้วถามต่อ
-messages.push({ role: "assistant", content: firstReply });
-messages.push({ role: "user", content: "ฉันชื่ออะไร" });
-
-const secondReply = await chat(messages);
-console.log("assistant:", secondReply);
+// ---------- ข้อ 4: เก็บประวัติ = โมเดลจำบริบทได้ ----------
+// บอกโมเดลว่า "ฉันชื่อนนท์" แล้วถามต่อว่า "ฉันชื่ออะไร" ให้โมเดลตอบถูก
+// แนวทาง: โมเดลไม่มีความจำระหว่าง request — push คำตอบแรกกลับเข้า messages ก่อนถามต่อ
+// 👉 เขียนโค้ดตรงนี้

@@ -18,22 +18,12 @@ import { buildRagPrompt, policyTexts } from "../../services/rag-demo.service.js"
 
 const question = "ลาพักร้อนได้กี่วัน";
 
-const top = policyTexts
-  .map((chunk) => ({ chunk, score: keywordScore(question, chunk) }))
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 2);
+// ---------- ข้อ 1: retrieve ด้วย keyword ----------
+// ให้คะแนนทุก chunk ใน policyTexts เทียบกับคำถาม เรียงมากไปน้อย หยิบ 2 อันดับแรก แล้วพิมพ์คะแนน + chunk
+// แนวทาง: keywordScore(question, chunk) — map → sort → slice
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("top chunks:");
-for (const item of top) {
-  console.log(item.score.toFixed(2), item.chunk);
-}
-
-const context = top
-  .map((item, index) => `[${index + 1}] ${item.chunk}`)
-  .join("\n");
-
-const answer = await llm.invoke([
-  new HumanMessage(buildRagPrompt(context, question)),
-]);
-
-console.log("\nAI:", answer.text);
+// ---------- ข้อ 2: ตอบจาก context ----------
+// รวม chunk ที่ได้เป็น context แบบมีเลขกำกับ "[1] ...", "[2] ..." แล้วให้โมเดลตอบ
+// แนวทาง: buildRagPrompt(context, question) สร้าง prompt ให้ — ส่งเป็น HumanMessage
+// 👉 เขียนโค้ดตรงนี้

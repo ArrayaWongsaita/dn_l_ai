@@ -10,13 +10,8 @@ import { llm } from "../../configs/langchain.config.js";
  * ใช้เมื่อต้องอ่าน reasoning หรือ metadata ของคำตอบแบบ provider-agnostic
  */
 
-const response = await llm.invoke([
-  new HumanMessage("ช่วยคำนวณ 17 * 23 แล้วอธิบายสั้น ๆ"),
-]);
-
-console.log("text:", response.text);
-console.log("\ncontentBlocks:");
-console.dir(response.contentBlocks, { depth: null });
-
-console.log("\nadditional_kwargs:");
-console.dir(response.additional_kwargs, { depth: null });
+// ---------- ข้อ 1: ดู content blocks ----------
+// ถาม "ช่วยคำนวณ 17 * 23 แล้วอธิบายสั้น ๆ" แล้วพิมพ์ 3 อย่างเทียบกัน:
+//   text, contentBlocks และ additional_kwargs
+// แนวทาง: response.contentBlocks คือรูปแบบมาตรฐานที่ normalize แล้ว — พิมพ์ด้วย console.dir(..., { depth: null })
+// 👉 เขียนโค้ดตรงนี้

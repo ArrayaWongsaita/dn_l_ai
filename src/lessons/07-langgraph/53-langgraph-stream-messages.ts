@@ -28,17 +28,8 @@ const graph = new StateGraph(State)
   .addEdge("chat", END)
   .compile();
 
-const stream = await graph.stream(
-  {
-    messages: [new HumanMessage("เล่าเรื่องตลกสั้น ๆ 1 เรื่อง")],
-  },
-  { streamMode: "messages" },
-);
-
-for await (const [chunk, metadata] of stream) {
-  if (!chunk.text) continue;
-  // metadata.langgraph_node บอกว่า token มาจาก node ไหน (ที่นี่มีแค่ "chat")
-  if (metadata.langgraph_node === "chat") process.stdout.write(chunk.text);
-}
-
-console.log();
+// ---------- ข้อ 1: stream token จาก node ----------
+// stream graph ด้วย HumanMessage "เล่าเรื่องตลกสั้น ๆ 1 เรื่อง" แล้วพิมพ์ token ทีละตัวจาก node "chat"
+// แนวทาง: streamMode: "messages" ได้ [chunk, metadata] — ดู metadata.langgraph_node
+//          (แม้ node จะเรียก llm.invoke() ไม่ใช่ stream ก็ยังได้ token ทีละตัว)
+// 👉 เขียนโค้ดตรงนี้

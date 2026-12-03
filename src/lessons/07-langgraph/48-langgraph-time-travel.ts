@@ -36,30 +36,17 @@ await graph.invoke({}, config);
 
 console.log("before:", (await graph.getState(config)).values);
 
-// ---------- หา checkpoint เก่า ----------
-// getStateHistory() เรียงจากใหม่ → เก่า
-// เลือกจุด "ก่อนรัน tick รอบที่ 2" = count เป็น 1 และ node ถัดไปคือ tick
-let target;
-for await (const snapshot of graph.getStateHistory(config)) {
-  if (snapshot.values.count === 1 && snapshot.next.includes("tick")) {
-    target = snapshot;
-    break;
-  }
-}
+// ---------- ข้อ 1: หา checkpoint เก่า ----------
+// หา snapshot "ก่อนรัน tick รอบที่ 2" = count เป็น 1 และ node ถัดไปคือ tick (ไม่เจอให้ throw)
+// แนวทาง: getStateHistory() เรียงจากใหม่ → เก่า ดู snapshot.values และ snapshot.next
+// 👉 เขียนโค้ดตรงนี้
 
-if (!target) throw new Error("ไม่พบ checkpoint ที่ต้องการ");
+// ---------- ข้อ 2: replay ----------
+// รันต่อจาก checkpoint นั้นด้วย state เดิม แล้วพิมพ์ผล (count: 2 เหมือนรอบแรก)
+// แนวทาง: graph.invoke(null, target.config)
+// 👉 เขียนโค้ดตรงนี้
 
-// ---------- replay: รันต่อจาก checkpoint เก่าด้วย state เดิม ----------
-const replay = await graph.invoke(null, target.config);
-console.log("replay:", replay); // count: 2 เหมือนรอบแรก
-
-// ---------- fork: แก้ state ที่ checkpoint เก่า แล้วรันต่อเป็นอีกสาย ----------
-// updateState() สร้าง checkpoint ใหม่แตกกิ่งจากจุดนั้น แล้วคืน config ของกิ่งใหม่
-const branch = await graph.updateState(target.config, { count: 100 });
-const fork = await graph.invoke(null, branch);
-console.log("fork:", fork); // count: 101
-
-console.log("\ncheckpoints:");
-for await (const snapshot of graph.getStateHistory(config)) {
-  console.log("- step:", snapshot.metadata?.step, "|", snapshot.values);
-}
+// ---------- ข้อ 3: fork ----------
+// แก้ count ที่ checkpoint นั้นเป็น 100 แล้วรันต่อเป็นอีกกิ่ง (ต้องได้ 101) แล้วพิมพ์ checkpoint ทั้งหมด
+// แนวทาง: graph.updateState(target.config, {...}) คืน config ของกิ่งใหม่
+// 👉 เขียนโค้ดตรงนี้

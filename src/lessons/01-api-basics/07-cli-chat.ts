@@ -73,42 +73,16 @@ const messages: ChatMessage[] = [
 
 console.log('CLI chat พร้อมแล้ว — พิมพ์คำถาม หรือ "exit" เพื่อออก\n');
 
-while (true) {
-  let input: string;
+// ---------- ข้อ 1: วนรับคำถามจาก terminal ----------
+// วนถามด้วย rl.question("คุณ: ") จนผู้ใช้พิมพ์ exit/quit หรือ stdin ถูกปิด (ข้ามบรรทัดว่าง)
+// แล้ว push คำถามลง messages เป็น role "user"
+// แนวทาง: rl.question โยน error เมื่อ stdin ปิด (Ctrl+D) — ใช้ try/catch แล้ว break
+// 👉 เขียนโค้ดตรงนี้
 
-  try {
-    input = (await rl.question("คุณ: ")).trim();
-  } catch {
-    break; // stdin ถูกปิด (Ctrl+D หรือ pipe จบ)
-  }
-
-  if (!input) continue;
-  if (input === "exit" || input === "quit") break;
-
-  messages.push({ role: "user", content: input });
-
-  // วนจนกว่าโมเดลจะตอบเป็นข้อความปกติ (ไม่ขอเรียก tool แล้ว)
-  while (true) {
-    const choice = await chat(messages);
-    const message = choice.message;
-    messages.push(message);
-
-    // เช็คจาก tool_calls โดยตรง (บาง provider ส่ง finish_reason = "stop" มาด้วย)
-    if (!message.tool_calls?.length) {
-      console.log(`AI: ${message.content}\n`);
-      break;
-    }
-
-    for (const toolCall of message.tool_calls ?? []) {
-      const result = await runTool(toolCall);
-
-      messages.push({
-        role: "tool",
-        tool_call_id: toolCall.id,
-        content: JSON.stringify(result),
-      });
-    }
-  }
-}
+// ---------- ข้อ 2: tool loop ในแต่ละคำถาม ----------
+// (เขียนไว้ใน loop ของข้อ 1) เรียก chat ซ้ำจนโมเดลตอบเป็นข้อความปกติ แล้วพิมพ์ "AI: ..."
+// ระหว่างนั้น ทุก tool call ให้รันด้วย runTool แล้ว push ผลกลับเป็น role "tool"
+// แนวทาง: เหมือน lesson 05 แต่ไม่มีจำนวนรอบตายตัว และ history ต่อเนื่องข้ามคำถาม
+// 👉 เขียนโค้ดตรงนี้
 
 rl.close();

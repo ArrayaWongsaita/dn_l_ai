@@ -22,32 +22,18 @@ const State = new StateSchema({
   approved: z.boolean().default(false),
 });
 
-const graph = new StateGraph(State)
-  .addNode("approval", (state) => {
-    const answer = interrupt({
-      question: "อนุมัติให้ดำเนินการต่อไหม?",
-      current: state.approved,
-    });
+// ---------- ข้อ 1: node ที่หยุดรออนุมัติ ----------
+// node "approval" หยุดถาม "อนุมัติให้ดำเนินการต่อไหม?" แล้วนำคำตอบที่ได้ตอน resume มาตั้ง approved
+// graph: START → approval → END และ compile พร้อม checkpointer
+// แนวทาง: const answer = interrupt({...}) — ค่าที่ interrupt คืนคือค่าที่ส่งมาตอน resume
+// 👉 เขียนโค้ดตรงนี้
 
-    return { approved: Boolean(answer) };
-  })
-  .addEdge(START, "approval")
-  .addEdge("approval", END)
-  .compile({ checkpointer: new MemorySaver() });
+// ---------- ข้อ 2: รอบที่ 1 — หยุดรอ ----------
+// invoke ด้วย thread_id แล้วพิมพ์ __interrupt__ ที่ได้
+// แนวทาง: type ของผลไม่มี __interrupt__ ต้อง cast เป็น { __interrupt__?: unknown }
+// 👉 เขียนโค้ดตรงนี้
 
-const config = { configurable: { thread_id: "interrupt-demo-1" } };
-
-// ---------- รอบที่ 1: หยุดรอ ----------
-const paused = await graph.invoke({ approved: false }, config);
-const interrupts = (paused as { __interrupt__?: unknown }).__interrupt__;
-
-console.log("interrupt:");
-console.dir(interrupts, { depth: null });
-
-// ---------- รอบที่ 2: resume ด้วย true ----------
-const resumed = await graph.invoke(
-  new Command({ resume: true }),
-  config,
-);
-
-console.log("\nresumed:", resumed);
+// ---------- ข้อ 3: รอบที่ 2 — resume ด้วย true ----------
+// resume ใน thread เดิม แล้วพิมพ์ state สุดท้าย (approved: true)
+// แนวทาง: graph.invoke(new Command({ resume: ... }), config)
+// 👉 เขียนโค้ดตรงนี้

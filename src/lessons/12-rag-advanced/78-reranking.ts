@@ -15,43 +15,13 @@ import { demoChunks } from "../../services/rag-demo.service.js";
 
 const question = "WFH ได้กี่วัน";
 
-const candidates = demoChunks
-  .map((chunk) => ({
-    id: chunk.id,
-    text: chunk.text,
-    score: keywordScore(question, chunk.text),
-  }))
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 5);
+// ---------- ข้อ 1: retrieve รอบแรก (หยาบ) ----------
+// จัดอันดับ demoChunks ด้วย keyword เก็บ 5 อันดับเป็น candidates ({ id, text, score }) แล้วพิมพ์
+// แนวทาง: keywordScore(question, chunk.text)
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("ก่อน rerank (keyword ranking):");
-candidates.forEach((item, index) => {
-  console.log(`${index + 1}. [${item.id}] ${item.text.slice(0, 60)}`);
-});
-
-const rerankSchema = z.object({
-  ranking: z
-    .array(z.number().int())
-    .describe("id ของ candidate เรียงจากเกี่ยวข้องมากที่สุดไปน้อยที่สุด"),
-});
-
-const reranker = llm.withStructuredOutput(rerankSchema);
-
-const verdict = await reranker.invoke([
-  new HumanMessage(
-    [
-      "จัดอันดับ chunk ต่อไปนี้ตามความเกี่ยวข้องกับคำถาม",
-      "ตอบเป็น id เรียงจากดีที่สุดไปแย่ที่สุด",
-      "",
-      `คำถาม: ${question}`,
-      "",
-      ...candidates.map((item) => `[${item.id}] ${item.text}`),
-    ].join("\n"),
-  ),
-]);
-
-console.log("\nหลัง rerank:");
-verdict.ranking.forEach((id, index) => {
-  const item = candidates.find((candidate) => candidate.id === id);
-  if (item) console.log(`${index + 1}. [${id}] ${item.text.slice(0, 60)}`);
-});
+// ---------- ข้อ 2: rerank ด้วย LLM ----------
+// ให้ LLM อ่านคำถาม + candidate ทุกตัว (รูป "[id] text") แล้วคืน id เรียงจากเกี่ยวข้องมากไปน้อย
+// พิมพ์อันดับใหม่ (ข้าม id ที่ไม่มีใน candidates)
+// แนวทาง: schema { ranking: number[] } + llm.withStructuredOutput (ของจริงอาจใช้ cross-encoder)
+// 👉 เขียนโค้ดตรงนี้

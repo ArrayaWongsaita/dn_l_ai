@@ -15,17 +15,13 @@ const State = new StateSchema({
   count: z.number().default(0),
 });
 
-const graph = new StateGraph(State)
-  .addNode("tick", (state) => ({ count: state.count + 1 }))
-  .addEdge(START, "tick")
-  .addConditionalEdges("tick", (state) =>
-    state.count < 5 ? "tick" : END,
-  )
-  .compile();
+// ---------- ข้อ 1: วน node เดิม ----------
+// node "tick" เพิ่ม count ทีละ 1 และวนกลับมาที่ตัวเองจน count ถึง 5 แล้วไป END
+// invoke ด้วย count 0 และตั้ง recursionLimit: 20 แล้วพิมพ์ผล
+// แนวทาง: conditional edge จาก "tick" คืน "tick" หรือ END
+// 👉 เขียนโค้ดตรงนี้
 
-const result = await graph.invoke({ count: 0 }, { recursionLimit: 20 });
-
-console.log("result:", result);
-
-// ถ้าไม่มีเงื่อนไขออก: graph.invoke(..., { recursionLimit: 5 })
-// จะ throw GraphRecursionError
+// ---------- ข้อ 2 (ลองเอง): ชน recursionLimit ----------
+// ลองตั้ง recursionLimit ต่ำกว่าจำนวนรอบที่ต้องวน แล้วจับ error ที่ได้มาพิมพ์ชื่อ
+// แนวทาง: error ที่ได้คือ GraphRecursionError
+// 👉 เขียนโค้ดตรงนี้

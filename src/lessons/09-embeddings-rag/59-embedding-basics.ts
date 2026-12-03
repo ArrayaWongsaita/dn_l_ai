@@ -11,19 +11,13 @@ import { embed } from "../../services/embedding.service.js";
  */
 
 const texts = ["ฉันชอบกินพิซซ่า", "วันนี้ฝนตกหนักมาก"];
-const vectors = await embed(texts);
 
-console.log("จำนวนข้อความ:", texts.length);
-console.log("dimensions:", vectors[0]!.length);
-console.log(
-  "ค่า 8 ตัวแรก:",
-  vectors[0]!.slice(0, 8).map((value) => value.toFixed(4)),
-);
+// ---------- ข้อ 1: embed ข้อความ ----------
+// embed ทั้งสองข้อความในครั้งเดียว แล้วพิมพ์จำนวนข้อความ, จำนวนมิติของ vector และค่า 8 ตัวแรก (ทศนิยม 4 ตำแหน่ง)
+// แนวทาง: embed(texts) คืน number[][] เรียงตามลำดับข้อความ
+// 👉 เขียนโค้ดตรงนี้
 
-texts.forEach((text, index) => {
-  console.log(`\n[${index + 1}] ${text}`);
-  console.log("vector length:", vectors[index]!.length);
-});
-
-// ค่าใช้จ่าย/เวลา: embed ครั้งเดียวแล้วเก็บ vector ไว้ใช้ซ้ำ
-// อย่า embed เอกสารเดิมซ้ำทุกครั้งที่ค้นหา
+// ---------- ข้อ 2: ทุก vector ยาวเท่ากัน ----------
+// พิมพ์ข้อความแต่ละตัวคู่กับความยาว vector ของมัน
+// แนวทาง: ความยาวคงที่ตามโมเดล ไม่ขึ้นกับความยาวข้อความ
+// 👉 เขียนโค้ดตรงนี้

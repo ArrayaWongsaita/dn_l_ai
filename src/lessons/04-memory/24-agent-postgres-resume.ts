@@ -20,54 +20,18 @@ const connectionString = env.LANGGRAPH_DATABASE_URL;
 const threadId = "pg-resume-1";
 const config = { configurable: { thread_id: threadId } };
 
-// ---------- รอบที่ 1: เขียนลง DB แล้วปิด connection ----------
-const saver1 = PostgresSaver.fromConnString(connectionString);
-await saver1.setup();
-await saver1.deleteThread(threadId); // เริ่ม demo ใหม่ทุกครั้ง
+// ---------- ข้อ 1: รอบที่ 1 — เขียนลง DB แล้วปิด connection ----------
+// สร้าง saver ตัวแรก setup + ลบ thread เดิมทิ้ง (ให้ demo เริ่มใหม่ทุกครั้ง)
+// สร้าง agent (tools: []) แล้วบอก "ฉันชื่อนนท์ จำไว้ให้ดี" จากนั้นปิด saver
+// แนวทาง: saver.deleteThread(threadId) และ saver.end()
+// 👉 เขียนโค้ดตรงนี้
 
-const agent1 = createAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-  checkpointer: saver1,
-});
+// ---------- ข้อ 2: รอบที่ 2 — เปิด saver ใหม่ เหมือนโปรเซสใหม่ ----------
+// สร้าง saver + agent ตัวใหม่ (ไม่ต้อง setup ซ้ำ) แล้วถาม "ฉันชื่ออะไร" ใน thread เดิม
+// แนวทาง: ใช้ config เดิม — ข้อมูลมาจาก DB ไม่ใช่จาก RAM
+// 👉 เขียนโค้ดตรงนี้
 
-await agent1.invoke(
-  { messages: [new HumanMessage("ฉันชื่อนนท์ จำไว้ให้ดี")] },
-  config,
-);
-
-await saver1.end();
-console.log("รอบที่ 1: เขียนลง Postgres แล้ว ปิด connection");
-
-// ---------- รอบที่ 2: เปิด saver ใหม่ เหมือนโปรเซสใหม่ ----------
-const saver2 = PostgresSaver.fromConnString(connectionString);
-const agent2 = createAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-  checkpointer: saver2,
-});
-
-const result = await agent2.invoke(
-  { messages: [new HumanMessage("ฉันชื่ออะไร")] },
-  config,
-);
-
-console.log("รอบที่ 2 (saver ใหม่):", result.messages.at(-1)?.text);
-
-await saver2.end();
-
-// ---------- ตรวจตารางใน DB ----------
-const client = new pg.Client({ connectionString });
-await client.connect();
-
-const checkpoints = await client.query(
-  "SELECT count(*)::int AS count FROM checkpoints WHERE thread_id = $1",
-  [threadId],
-);
-
-console.log("\nDB check:");
-console.log("- checkpoints:", checkpoints.rows[0]?.count);
-
-await client.end();
+// ---------- ข้อ 3: ตรวจตารางใน DB ----------
+// นับจำนวนแถวในตาราง checkpoints ของ thread นี้ด้วย pg ตรง ๆ แล้วพิมพ์
+// แนวทาง: new pg.Client({ connectionString }) + query แบบมี parameter ($1)
+// 👉 เขียนโค้ดตรงนี้

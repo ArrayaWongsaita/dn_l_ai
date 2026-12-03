@@ -21,36 +21,13 @@ const contextSchema = z.object({
   tier: z.enum(["budget", "premium"]),
 });
 
-const router = createMiddleware({
-  name: "ModelRouter",
-  contextSchema,
-  wrapModelCall: (request, handler) => {
-    const tier = request.runtime.context.tier;
-    const model = tier === "budget" ? cheapModel : llm;
+// ---------- ข้อ 1: router middleware ----------
+// tier "budget" ใช้ cheapModel, "premium" ใช้ llm และ log "[router] tier=... model=..."
+// แนวทาง: wrapModelCall ส่ง handler({ ...request, model }) — tier อยู่ใน request.runtime.context
+//          (ใน production อาจใช้ modelFallbackMiddleware เมื่อโมเดลหลักล่ม)
+// 👉 เขียนโค้ดตรงนี้
 
-    console.log(`[router] tier=${tier} model=${tier === "budget" ? "cheap" : "premium"}`);
-
-    return handler({ ...request, model });
-  },
-});
-
-const agent = createAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: "ตอบสั้น ๆ",
-  contextSchema,
-  middleware: [router],
-});
-
-const budget = await agent.invoke(
-  { messages: [new HumanMessage("อธิบาย AI สั้น ๆ")] },
-  { context: { tier: "budget" } },
-);
-
-const premium = await agent.invoke(
-  { messages: [new HumanMessage("อธิบาย AI สั้น ๆ")] },
-  { context: { tier: "premium" } },
-);
-
-console.log("\nbudget:", budget.messages.at(-1)?.text);
-console.log("premium:", premium.messages.at(-1)?.text);
+// ---------- ข้อ 2: ทดสอบสอง tier ----------
+// สร้าง agent (tools: [], contextSchema + router) ถาม "อธิบาย AI สั้น ๆ" ด้วยทั้งสอง tier แล้วพิมพ์เทียบกัน
+// แนวทาง: { context: { tier } }
+// 👉 เขียนโค้ดตรงนี้

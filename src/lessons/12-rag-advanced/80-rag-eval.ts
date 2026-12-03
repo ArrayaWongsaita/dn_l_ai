@@ -20,30 +20,8 @@ const dataset = [
   { question: "รหัสผ่านต้องยาวเท่าไหร่", expectedId: 6 },
 ];
 
-const db = await buildDemoIndex();
-
-let hitAt1 = 0;
-let hitAt3 = 0;
-let reciprocalRankSum = 0;
-
-for (const item of dataset) {
-  const matches = await searchDemo(db, item.question, 3);
-  const ids = matches.map((match) => match.rowid);
-
-  const rank = ids.indexOf(item.expectedId) + 1;
-
-  if (rank === 1) hitAt1 += 1;
-  if (rank > 0 && rank <= 3) hitAt3 += 1;
-  if (rank > 0) reciprocalRankSum += 1 / rank;
-
-  console.log(
-    `${rank > 0 ? "PASS" : "MISS"} rank=${rank || "-"} "${item.question}"`,
-  );
-}
-
-console.log("\n--- metrics ---");
-console.log("Hit@1:", (hitAt1 / dataset.length).toFixed(2));
-console.log("Hit@3:", (hitAt3 / dataset.length).toFixed(2));
-console.log("MRR:", (reciprocalRankSum / dataset.length).toFixed(2));
-
-db.close();
+// ---------- ข้อ 1: วัด retrieval metrics ----------
+// ค้นทุกคำถามใน dataset (k = 3) หา rank ของ expectedId (ไม่เจอ = 0)
+// พิมพ์ PASS/MISS + rank ของแต่ละคำถาม แล้วสรุป Hit@1, Hit@3, MRR (ทศนิยม 2 ตำแหน่ง) และปิด DB
+// แนวทาง: rank = ids.indexOf(expectedId) + 1 — MRR = ค่าเฉลี่ยของ 1/rank (rank 0 ได้ 0)
+// 👉 เขียนโค้ดตรงนี้

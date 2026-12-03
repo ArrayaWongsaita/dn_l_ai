@@ -20,39 +20,17 @@ import {
 
 const question = "ลาพักร้อนได้กี่วัน";
 
-// 1) embed เอกสารและเก็บลง sqlite-vec
-const vectors = await embed(policyTexts);
-const db = openVectorDb();
+// ---------- ข้อ 1: index เอกสารลง sqlite-vec ----------
+// embed policyTexts แล้วเก็บลง vector DB (source "employee-handbook.md", category "hr")
+// แนวทาง: openVectorDb() + replaceChunks(db, [{ id, text, source, category, vector }])
+// 👉 เขียนโค้ดตรงนี้
 
-replaceChunks(
-  db,
-  policyTexts.map((text, index) => ({
-    id: index + 1,
-    text,
-    source: "employee-handbook.md",
-    category: "hr",
-    vector: vectors[index]!,
-  })),
-);
+// ---------- ข้อ 2: retrieve ด้วย KNN ----------
+// embed คำถามแล้วหา 2 chunk ที่ใกล้ที่สุด พิมพ์ distance + text
+// แนวทาง: searchChunks(db, queryVector, k)
+// 👉 เขียนโค้ดตรงนี้
 
-// 2) embed คำถามแล้วค้นหา
-const [queryVector] = await embed([question]);
-const matches = searchChunks(db, queryVector!, 2);
-
-console.log("top chunks:");
-for (const match of matches) {
-  console.log(match.distance.toFixed(4), match.text);
-}
-
-// 3) ตอบจาก context
-const context = matches
-  .map((match, index) => `[${index + 1}] ${match.text}`)
-  .join("\n");
-
-const answer = await llm.invoke([
-  new HumanMessage(buildRagPrompt(context, question)),
-]);
-
-console.log("\nAI:", answer.text);
-
-db.close();
+// ---------- ข้อ 3: ตอบจาก context ----------
+// รวม chunk เป็น context แบบมีเลขกำกับ แล้วให้โมเดลตอบ จากนั้นปิด DB
+// แนวทาง: buildRagPrompt(context, question)
+// 👉 เขียนโค้ดตรงนี้

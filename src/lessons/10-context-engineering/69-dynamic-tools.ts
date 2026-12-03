@@ -28,41 +28,15 @@ const contextSchema = z.object({
   role: z.enum(["admin", "viewer"]),
 });
 
-const toolFilter = createMiddleware({
-  name: "ToolFilter",
-  contextSchema,
-  wrapModelCall: (request, handler) => {
-    const role = request.runtime.context.role;
-    const allowed =
-      role === "admin"
-        ? request.tools
-        : request.tools.filter((item) => item.name !== "delete_all");
+// ---------- ข้อ 1: middleware กรอง tool ตาม role ----------
+// admin เห็นทุก tool ส่วน viewer ต้องไม่เห็น delete_all
+// log "[tool-filter] role=... tools=..." ทุกครั้งก่อนเรียกโมเดล
+// แนวทาง: createMiddleware({ name, contextSchema, wrapModelCall }) — role อยู่ใน request.runtime.context
+//          ส่ง request ใหม่ที่เปลี่ยน tools ให้ handler: handler({ ...request, tools })
+// 👉 เขียนโค้ดตรงนี้
 
-    console.log(
-      `[tool-filter] role=${role} tools=${allowed.map((item) => item.name).join(", ")}`,
-    );
-
-    return handler({ ...request, tools: allowed });
-  },
-});
-
-const agent = createAgent({
-  model: llm,
-  tools: [weatherTool, calculateTool, deleteAllTool],
-  systemPrompt: "ใช้ delete_all เมื่อถูกขอให้ลบข้อมูล",
-  contextSchema,
-  middleware: [toolFilter],
-});
-
-const viewer = await agent.invoke(
-  { messages: [new HumanMessage("ลบข้อมูลทั้งหมดให้หน่อย")] },
-  { context: { role: "viewer" } },
-);
-
-const admin = await agent.invoke(
-  { messages: [new HumanMessage("ลบข้อมูลทั้งหมดให้หน่อย")] },
-  { context: { role: "admin" } },
-);
-
-console.log("\nviewer:", viewer.messages.at(-1)?.text);
-console.log("admin:", admin.messages.at(-1)?.text);
+// ---------- ข้อ 2: ทดสอบด้วยสอง role ----------
+// สร้าง agent ที่มี weatherTool, calculateTool, deleteAllTool + middleware ข้อ 1
+// ขอ "ลบข้อมูลทั้งหมดให้หน่อย" ในฐานะ viewer และ admin แล้วพิมพ์คำตอบเทียบกัน
+// แนวทาง: viewer ไม่มี tool ให้ลบ จึงทำไม่ได้
+// 👉 เขียนโค้ดตรงนี้

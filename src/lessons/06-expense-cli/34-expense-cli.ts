@@ -16,41 +16,13 @@ import { expenseTools } from "../../tools/expense.tool.js";
  * พิมพ์ exit เพื่อออก
  */
 
-const agent = createAgent({
-  model: llm,
-  tools: expenseTools,
-  systemPrompt: [
-    "คุณเป็นผู้ช่วยจดรายจ่ายภาษาไทย",
-    "ตอบสั้น ๆ กระชับ",
-    "ถ้าผู้ใช้บอกจำนวนเงิน ให้แปลงเป็นตัวเลขบาท",
-    "ใช้ summarize_expenses เมื่อถูกถามยอดรวม",
-  ].join("\n"),
-  checkpointer: new MemorySaver(),
-});
+// ---------- ข้อ 1: agent จดรายจ่าย ----------
+// สร้าง agent ที่มี expenseTools ทั้งหมด + MemorySaver
+// systemPrompt: ผู้ช่วยจดรายจ่ายภาษาไทย ตอบสั้น แปลงจำนวนเงินเป็นตัวเลขบาท ใช้ summarize_expenses เมื่อถามยอดรวม
+// แนวทาง: createAgent({ model, tools: expenseTools, systemPrompt, checkpointer })
+// 👉 เขียนโค้ดตรงนี้
 
-const config = { configurable: { thread_id: "expense-cli-1" } };
-const rl = readline.createInterface({ input: stdin, output: stdout });
-
-console.log('Expense CLI พร้อมแล้ว — พิมพ์รายการ หรือ "exit" เพื่อออก\n');
-
-while (true) {
-  let input: string;
-
-  try {
-    input = (await rl.question("คุณ: ")).trim();
-  } catch {
-    break;
-  }
-
-  if (!input) continue;
-  if (input === "exit" || input === "quit") break;
-
-  const result = await agent.invoke(
-    { messages: [new HumanMessage(input)] },
-    config,
-  );
-
-  console.log(`AI: ${result.messages.at(-1)?.text}\n`);
-}
-
-rl.close();
+// ---------- ข้อ 2: CLI loop ----------
+// วนรับข้อความจาก terminal จนพิมพ์ exit/quit แล้วส่งให้ agent ใน thread เดียวกัน พิมพ์ "AI: ..."
+// แนวทาง: readline.createInterface({ input: stdin, output: stdout }) — ส่งแค่ HumanMessage ใหม่ (memory โหลด history ให้)
+// 👉 เขียนโค้ดตรงนี้

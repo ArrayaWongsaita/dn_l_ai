@@ -15,21 +15,17 @@ const State = new StateSchema({
   count: z.number().default(0),
 });
 
-const graph = new StateGraph(State)
-  .addNode("tick", (state) => ({ count: state.count + 1 }))
-  .addEdge(START, "tick")
-  .addEdge("tick", END)
-  .compile({ checkpointer: new MemorySaver() });
+// ---------- ข้อ 1: graph ที่จำ state ได้ ----------
+// graph: START → "tick" (count + 1) → END โดย compile พร้อม checkpointer ใน RAM
+// แนวทาง: .compile({ checkpointer: new MemorySaver() })
+// 👉 เขียนโค้ดตรงนี้
 
-const config = { configurable: { thread_id: "graph-memory-1" } };
+// ---------- ข้อ 2: invoke ต่อใน thread เดิม ----------
+// invoke ครั้งแรกด้วย count 0 ครั้งที่สองส่ง {} (ใช้ state ที่บันทึกไว้) แล้วพิมพ์ state ล่าสุด (count: 2)
+// แนวทาง: config { configurable: { thread_id } } + graph.getState(config)
+// 👉 เขียนโค้ดตรงนี้
 
-await graph.invoke({ count: 0 }, config);
-await graph.invoke({}, config); // ใช้ state ที่บันทึกไว้
-
-const state = await graph.getState(config);
-console.log("state:", state.values);
-
-console.log("\nhistory:");
-for await (const snapshot of graph.getStateHistory(config)) {
-  console.log("- step:", snapshot.metadata?.step, "|", snapshot.values);
-}
+// ---------- ข้อ 3: ดู history ----------
+// พิมพ์ step และ values ของทุก checkpoint
+// แนวทาง: for await ... of graph.getStateHistory(config)
+// 👉 เขียนโค้ดตรงนี้

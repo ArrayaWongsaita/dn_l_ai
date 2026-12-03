@@ -21,50 +21,18 @@ import {
 
 const question = "WFH ได้กี่วัน";
 
-// 1) vector search
-const vectors = await embed(policyTexts);
-const [queryVector] = await embed([question]);
+// ---------- ข้อ 1: vector ranking ----------
+// index policyTexts ลง vector DB แล้วค้น 5 อันดับด้วย KNN เก็บเป็น array ของข้อความ (เรียงตามอันดับ)
+// แนวทาง: openVectorDb + replaceChunks + searchChunks แบบ lesson 66
+// 👉 เขียนโค้ดตรงนี้
 
-const db = openVectorDb();
-replaceChunks(
-  db,
-  policyTexts.map((text, index) => ({
-    id: index + 1,
-    text,
-    source: "employee-handbook.md",
-    category: "hr",
-    vector: vectors[index]!,
-  })),
-);
+// ---------- ข้อ 2: keyword ranking ----------
+// ให้คะแนน keyword ทุก chunk ตัดตัวที่ได้ 0 ทิ้ง เรียงแล้วเก็บ 5 อันดับเป็น array ของข้อความ
+// แนวทาง: chunk ที่ไม่ match เลยไม่ควรได้อันดับใน RRF
+// 👉 เขียนโค้ดตรงนี้
 
-const vectorRanking = searchChunks(db, queryVector!, 5).map((match) => match.text);
-
-// 2) keyword search (chunk ที่ไม่ match เลยไม่ควรได้คะแนนอันดับใน RRF)
-const keywordRanking = policyTexts
-  .map((text) => ({ text, score: keywordScore(question, text) }))
-  .filter((match) => match.score > 0)
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 5)
-  .map((match) => match.text);
-
-// 3) รวมด้วย RRF
-const top = rrf([vectorRanking, keywordRanking]).slice(0, 2);
-
-console.log("vector top:", vectorRanking[0]);
-console.log("keyword top:", keywordRanking[0]);
-console.log("\nfused top:");
-for (const [text, score] of top) {
-  console.log(score.toFixed(4), text);
-}
-
-const context = top
-  .map(([text], index) => `[${index + 1}] ${text}`)
-  .join("\n");
-
-const answer = await llm.invoke([
-  new HumanMessage(buildRagPrompt(context, question)),
-]);
-
-console.log("\nAI:", answer.text);
-
-db.close();
+// ---------- ข้อ 3: รวมด้วย RRF แล้วตอบ ----------
+// รวมสอง ranking หยิบ 2 อันดับแรก พิมพ์ top ของแต่ละวิธี + ผลที่รวมแล้ว (score + text)
+// จากนั้นตอบจาก context และปิด DB
+// แนวทาง: rrf([vectorRanking, keywordRanking]) คืน [text, score][] เรียงแล้ว
+// 👉 เขียนโค้ดตรงนี้

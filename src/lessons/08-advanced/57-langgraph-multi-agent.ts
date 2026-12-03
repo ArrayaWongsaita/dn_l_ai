@@ -17,63 +17,19 @@ import { weatherTool } from "../../tools/weather.langchain.js";
  * นี่คือ pattern "agents as tools" ซึ่งใช้ได้จริงและ debug ง่าย
  */
 
-const weatherExpert = createAgent({
-  model: llm,
-  tools: [weatherTool],
-  systemPrompt: "คุณเป็นผู้เชี่ยวชาญอากาศ ตอบสั้น ๆ โดยใช้ get_weather",
-});
+// ---------- ข้อ 1: expert agents ----------
+// สร้าง weather expert (weatherTool) และ math expert (calculateTool) ตอบสั้น ๆ
+// แนวทาง: createAgent คนละตัว systemPrompt บอกบทบาทของแต่ละคน
+// 👉 เขียนโค้ดตรงนี้
 
-const mathExpert = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt: "คุณเป็นผู้เชี่ยวชาญคำนวณ ตอบสั้น ๆ โดยใช้ calculate",
-});
+// ---------- ข้อ 2: ห่อ agent เป็น tool ----------
+// เขียน agentAsTool(agent: ReactAgent, name, description) คืน tool ที่รับ { question }
+// ให้ expert ทำงานจนจบแล้วคืนข้อความสุดท้าย — แล้วสร้าง ask_weather_expert และ ask_math_expert
+// แนวทาง: ภายใน tool เรียก agent.invoke({ messages: [new HumanMessage(question)] })
+// 👉 เขียนโค้ดตรงนี้
 
-// ห่อ agent เป็น tool: รับคำถาม → ให้ expert ทำงานจนจบ → คืนคำตอบสุดท้าย
-function agentAsTool(
-  agent: ReactAgent,
-  name: string,
-  description: string,
-) {
-  return tool(
-    async ({ question }) => {
-      const result = await agent.invoke({
-        messages: [new HumanMessage(question)],
-      });
-      return result.messages.at(-1)?.text ?? "";
-    },
-    { name, description, schema: z.object({ question: z.string() }) },
-  );
-}
-
-const askWeatherExpert = agentAsTool(
-  weatherExpert,
-  "ask_weather_expert",
-  "ถามผู้เชี่ยวชาญด้านอากาศ",
-);
-const askMathExpert = agentAsTool(
-  mathExpert,
-  "ask_math_expert",
-  "ถามผู้เชี่ยวชาญด้านคำนวณ",
-);
-
-const supervisor = createAgent({
-  model: llm,
-  tools: [askWeatherExpert, askMathExpert],
-  systemPrompt: [
-    "คุณเป็นหัวหน้าที่ต้องส่งงานให้ผู้เชี่ยวชาญ",
-    "ถามอากาศ → ask_weather_expert",
-    "ถามคำนวณ → ask_math_expert",
-    "สรุปคำตอบสุดท้ายเป็นภาษาไทย",
-  ].join("\n"),
-});
-
-const result = await supervisor.invoke({
-  messages: [
-    new HumanMessage(
-      "ช่วยถามผู้เชี่ยวชาญว่าอากาศกรุงเทพฯ เป็นไง และ 123 * 45 เท่ากับเท่าไร",
-    ),
-  ],
-});
-
-console.log("final:", result.messages.at(-1)?.text);
+// ---------- ข้อ 3: supervisor ----------
+// สร้าง supervisor ที่มีสอง tool จากข้อ 2 แล้วถาม
+// "ช่วยถามผู้เชี่ยวชาญว่าอากาศกรุงเทพฯ เป็นไง และ 123 * 45 เท่ากับเท่าไร" พิมพ์คำตอบสุดท้าย
+// แนวทาง: systemPrompt บอกว่าเรื่องไหนส่งให้ expert คนไหน และให้สรุปเป็นภาษาไทย
+// 👉 เขียนโค้ดตรงนี้

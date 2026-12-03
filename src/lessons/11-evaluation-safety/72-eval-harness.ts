@@ -18,6 +18,7 @@ type EvalCase = {
 };
 
 const cases: EvalCase[] = [
+  // ตัวอย่าง 1 case — ข้อ 1 ให้เขียนเพิ่มต่อจากนี้
   {
     name: "2 + 3 = 5",
     run: () => {
@@ -25,55 +26,19 @@ const cases: EvalCase[] = [
       assert.equal("result" in result ? result.result : result.error, 5);
     },
   },
-  {
-    name: "10 / 2 = 5",
-    run: () => {
-      const result = calculate({ a: 10, b: 2, operator: "/" });
-      assert.equal("result" in result ? result.result : result.error, 5);
-    },
-  },
-  {
-    name: "หารด้วย 0 ต้องได้ error",
-    run: () => {
-      const result = calculate({ a: 10, b: 0, operator: "/" });
-      assert.equal("error" in result, true);
-    },
-  },
-  {
-    name: "ปฏิเสธ amount ติดลบ",
-    run: () => {
-      const result = expenseInputSchema.safeParse({
-        title: "ค่าอาหาร",
-        amountBaht: -10,
-      });
-      assert.equal(result.success, false);
-    },
-  },
-  {
-    name: "รับ expense ที่ถูกต้อง",
-    run: () => {
-      const result = expenseInputSchema.safeParse({
-        title: "ค่าอาหาร",
-        amountBaht: 120,
-        category: "food",
-      });
-      assert.equal(result.success, true);
-    },
-  },
+
+  // ---------- ข้อ 1: เขียน eval cases เพิ่ม ----------
+  // เพิ่ม case เหล่านี้:
+  //   - "10 / 2 = 5"
+  //   - "หารด้วย 0 ต้องได้ error"
+  //   - "ปฏิเสธ amount ติดลบ" (expenseInputSchema กับ amountBaht: -10)
+  //   - "รับ expense ที่ถูกต้อง" (title, amountBaht: 120, category: "food")
+  // แนวทาง: calculate คืน { result } หรือ { error } — ใช้ "error" in result; schema ใช้ safeParse(...).success
+  // 👉 เขียนโค้ดตรงนี้
 ];
 
-let passed = 0;
-
-for (const testCase of cases) {
-  try {
-    testCase.run();
-    passed += 1;
-    console.log("PASS", testCase.name);
-  } catch (error) {
-    console.log("FAIL", testCase.name);
-    console.log("     ", error instanceof Error ? error.message : error);
-    process.exitCode = 1;
-  }
-}
-
-console.log(`\n${passed}/${cases.length} passed`);
+// ---------- ข้อ 2: runner ----------
+// รันทุก case: ผ่านพิมพ์ "PASS <name>" ไม่ผ่านพิมพ์ "FAIL <name>" + ข้อความ error และตั้ง exit code เป็น 1
+// จบแล้วพิมพ์ "<ผ่าน>/<ทั้งหมด> passed"
+// แนวทาง: try/catch รอบ testCase.run() และ process.exitCode = 1 (ไม่ต้อง exit ทันที ให้รันครบทุก case)
+// 👉 เขียนโค้ดตรงนี้

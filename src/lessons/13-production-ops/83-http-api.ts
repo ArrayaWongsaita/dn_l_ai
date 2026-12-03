@@ -25,91 +25,30 @@ const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "16kb" }));
 
-// ---------- auth ----------
-app.use((req, res, next) => {
-  if (req.path === "/health") return next();
+// ---------- ข้อ 1: auth middleware ----------
+// ทุก path ยกเว้น /health ต้องมี header "Authorization: Bearer <DEMO_API_TOKEN>" ไม่ตรงให้ตอบ 401 { error: "unauthorized" }
+// แนวทาง: app.use((req, res, next) => ...) — อ่าน req.header("authorization") แล้วตัดคำว่า Bearer ออก
+// 👉 เขียนโค้ดตรงนี้
 
-  const token = req.header("authorization")?.replace(/^Bearer\s+/i, "");
-
-  if (token !== DEMO_API_TOKEN) {
-    res.status(401).json({ error: "unauthorized" });
-    return;
-  }
-
-  next();
-});
-
-// ---------- rate limit ----------
-const hits = new Map<string, { count: number; resetAt: number }>();
-
-app.use((req, res, next) => {
-  const key = req.ip ?? "unknown";
-  const now = Date.now();
-  const entry = hits.get(key);
-
-  if (!entry || now > entry.resetAt) {
-    hits.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    next();
-    return;
-  }
-
-  if (entry.count >= MAX_REQUESTS_PER_WINDOW) {
-    res.status(429).json({ error: "rate limit exceeded" });
-    return;
-  }
-
-  entry.count += 1;
-  next();
-});
+// ---------- ข้อ 2: rate limit middleware (in-memory ต่อ IP) ----------
+// ให้แต่ละ IP เรียกได้ไม่เกิน MAX_REQUESTS_PER_WINDOW ครั้งต่อ WINDOW_MS เกินให้ตอบ 429 { error: "rate limit exceeded" }
+// แนวทาง: Map<ip, { count, resetAt }> — หมดหน้าต่างเวลาแล้วเริ่มนับใหม่
+// 👉 เขียนโค้ดตรงนี้
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-app.post("/chat", async (req, res) => {
-  const message = req.body?.message;
+// ---------- ข้อ 3: POST /chat แบบ SSE ----------
+// - message ต้องเป็น string ที่ไม่ว่าง ไม่งั้นตอบ 400 { error: "message is required" }
+// - ตั้ง header ของ SSE แล้ว stream คำตอบเป็น `data: {"text": "..."}\n\n` ทีละ chunk ปิดท้ายด้วย `data: [DONE]`
+// - abort เมื่อเกิน REQUEST_TIMEOUT_MS หรือเมื่อ client ตัดการเชื่อมต่อ
+// - error ให้ส่ง data: { error } (แยกกรณี abort/timeout กับ error อื่น) และ res.end() ทุกกรณี
+// แนวทาง: AbortController + llm.stream(message, { signal }) — res.on("close", ...) ตรวจ !res.writableEnded
+// 👉 เขียนโค้ดตรงนี้
 
-  if (typeof message !== "string" || !message) {
-    res.status(400).json({ error: "message is required" });
-    return;
-  }
-
-  res.setHeader("Content-Type", "text/event-stream");
-  res.setHeader("Cache-Control", "no-cache");
-  res.setHeader("Connection", "keep-alive");
-  res.flushHeaders();
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-
-  res.on("close", () => {
-    if (!res.writableEnded) controller.abort();
-  });
-
-  try {
-    for await (const chunk of await llm.stream(message, {
-      signal: controller.signal,
-    })) {
-      if (chunk.text) {
-        res.write(`data: ${JSON.stringify({ text: chunk.text })}\n\n`);
-      }
-    }
-
-    res.write("data: [DONE]\n\n");
-  } catch (error) {
-    const aborted = controller.signal.aborted;
-    console.error("generation failed:", error);
-    res.write(
-      `data: ${JSON.stringify({
-        error: aborted ? "request aborted or timed out" : "generation failed",
-      })}\n\n`,
-    );
-  } finally {
-    clearTimeout(timeout);
-    res.end();
-  }
-});
-
+// ---------- ตัวทดสอบ (ให้มาแล้ว) ----------
+// เปิด server แล้วยิง 3 request: ไม่มี token (401), มี token (stream), ซ้ำทันที (429)
 const server = app.listen(0, async () => {
   const { port } = server.address() as AddressInfo;
   const baseUrl = `http://127.0.0.1:${port}`;

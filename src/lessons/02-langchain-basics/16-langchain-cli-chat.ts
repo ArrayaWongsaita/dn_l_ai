@@ -16,8 +16,6 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * พิมพ์ exit เพื่อออก
  */
 
-const llmWithTools = llm.bindTools([calculateTool]);
-
 const rl = readline.createInterface({ input: stdin, output: stdout });
 
 const messages: BaseMessage[] = [
@@ -28,38 +26,12 @@ const messages: BaseMessage[] = [
 
 console.log('CLI chat (LangChain) พร้อมแล้ว — พิมพ์คำถาม หรือ "exit" เพื่อออก\n');
 
-while (true) {
-  let input: string;
-
-  try {
-    input = (await rl.question("คุณ: ")).trim();
-  } catch {
-    break; // stdin ถูกปิด (Ctrl+D หรือ pipe จบ)
-  }
-
-  if (!input) continue;
-  if (input === "exit" || input === "quit") break;
-
-  messages.push(new HumanMessage(input));
-
-  // วนจนโมเดลตอบเป็นข้อความปกติ (ไม่ขอเรียก tool แล้ว)
-  while (true) {
-    const response = await llmWithTools.invoke(messages);
-    messages.push(response);
-
-    const toolCalls = response.tool_calls ?? [];
-    if (toolCalls.length === 0) {
-      console.log(`AI: ${response.text}\n`);
-      break;
-    }
-
-    // รัน tool ทุกตัวที่โมเดลขอ แล้วเก็บ ToolMessage ลง history
-    for (const toolCall of toolCalls) {
-      const toolMessage = await calculateTool.invoke(toolCall);
-      console.log(`  [tool] ${toolCall.name}(${JSON.stringify(toolCall.args)}) → ${toolMessage.text}`);
-      messages.push(toolMessage);
-    }
-  }
-}
+// ---------- ข้อ 1: CLI chat + tool loop ด้วย LangChain ----------
+// ทำแบบ lesson 07 แต่ใช้ LangChain:
+//   - วนรับคำถามจนพิมพ์ exit/quit หรือ stdin ปิด แล้วเก็บเป็น HumanMessage
+//   - เรียกโมเดลที่ผูก calculateTool ซ้ำจนไม่มี tool_calls แล้วพิมพ์ "AI: ..."
+//   - ทุก tool call ให้ invoke tool แล้ว push ToolMessage ลง history (พิมพ์ "[tool] ..." ด้วย)
+// แนวทาง: llm.bindTools([calculateTool]) + calculateTool.invoke(toolCall)
+// 👉 เขียนโค้ดตรงนี้
 
 rl.close();

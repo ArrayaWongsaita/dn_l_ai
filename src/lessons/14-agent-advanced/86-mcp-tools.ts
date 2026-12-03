@@ -18,51 +18,22 @@ import { llm } from "../../configs/langchain.config.js";
  * - ให้ agent เรียกผ่าน MCP
  */
 
-const transport = new StdioClientTransport({
-  command: "pnpm",
-  args: ["exec", "tsx", "src/mcp/math-server.ts"],
-});
+// ---------- ข้อ 1: เชื่อมต่อ MCP server ----------
+// spawn src/mcp/math-server.ts ผ่าน stdio (pnpm exec tsx ...) แล้ว connect ด้วย client ชื่อ "lesson-86-client"
+// แนวทาง: new StdioClientTransport({ command, args }) และ new Client({ name, version }).connect(transport)
+// 👉 เขียนโค้ดตรงนี้
 
-const client = new Client({
-  name: "lesson-86-client",
-  version: "1.0.0",
-});
+// ---------- ข้อ 2: ดู tools ที่ server ประกาศ ----------
+// พิมพ์ชื่อ + description ของทุก tool
+// แนวทาง: client.listTools()
+// 👉 เขียนโค้ดตรงนี้
 
-await client.connect(transport);
+// ---------- ข้อ 3: wrap MCP tool เป็น LangChain tool ----------
+// สร้าง tool "mcp_add" (รับ a, b) ที่เรียก tool "add" ของ MCP server แล้วคืน JSON ของ content
+// แนวทาง: client.callTool({ name, arguments })
+// 👉 เขียนโค้ดตรงนี้
 
-const { tools } = await client.listTools();
-console.log("MCP tools:");
-for (const item of tools) {
-  console.log("-", item.name, "|", item.description);
-}
-
-// wrap MCP tool ตัวหนึ่งเป็น LangChain tool
-const mcpAddTool = tool(
-  async ({ a, b }) => {
-    const result = await client.callTool({
-      name: "add",
-      arguments: { a, b },
-    });
-
-    return JSON.stringify(result.content);
-  },
-  {
-    name: "mcp_add",
-    description: "บวกเลขผ่าน MCP server",
-    schema: z.object({ a: z.number(), b: z.number() }),
-  },
-);
-
-const agent = createAgent({
-  model: llm,
-  tools: [mcpAddTool],
-  systemPrompt: "ใช้ tool mcp_add เมื่อถูกขอให้บวกเลข",
-});
-
-const response = await agent.invoke({
-  messages: [new HumanMessage("ช่วยบวก 128 กับ 372 ให้หน่อย")],
-});
-
-console.log("\nAI:", response.messages.at(-1)?.text);
-
-await client.close();
+// ---------- ข้อ 4: ให้ agent เรียกผ่าน MCP ----------
+// สร้าง agent ที่มี mcp_add แล้วขอ "ช่วยบวก 128 กับ 372 ให้หน่อย" พิมพ์คำตอบแล้วปิด client
+// แนวทาง: client.close() ตอนจบ ไม่งั้นโปรเซส server ค้าง
+// 👉 เขียนโค้ดตรงนี้

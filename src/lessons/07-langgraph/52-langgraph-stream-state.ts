@@ -23,18 +23,12 @@ const graph = new StateGraph(State)
   .addEdge("describe", END)
   .compile();
 
-console.log("--- updates ---");
-for await (const chunk of await graph.stream(
-  { count: 0, label: "" },
-  { streamMode: "updates" },
-)) {
-  console.log(chunk);
-}
+// ---------- ข้อ 1: stream แบบ updates ----------
+// stream graph ด้วย { count: 0, label: "" } แล้วพิมพ์ทุก chunk
+// แนวทาง: for await (const chunk of await graph.stream(input, { streamMode: "updates" })) — ได้เฉพาะ key ที่ node คืน
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("\n--- values ---");
-for await (const chunk of await graph.stream(
-  { count: 0, label: "" },
-  { streamMode: "values" },
-)) {
-  console.log(chunk);
-}
+// ---------- ข้อ 2: stream แบบ values ----------
+// ทำซ้ำด้วย streamMode "values" แล้วเทียบกับข้อ 1
+// แนวทาง: values ได้ state เต็มหลังแต่ละ step (รวม state เริ่มต้นด้วย)
+// 👉 เขียนโค้ดตรงนี้

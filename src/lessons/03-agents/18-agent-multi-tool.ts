@@ -15,37 +15,14 @@ import { weatherTool } from "../../tools/weather.langchain.js";
  * โมเดลอ่าน description + schema ของแต่ละ tool แล้วเลือก
  */
 
-const agent = createAgent({
-  model: llm,
-  tools: [weatherTool, calculateTool],
-  systemPrompt: [
-    "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-    "ใช้ get_weather เมื่อถามอากาศ",
-    "ใช้ calculate เมื่อต้องคำนวณเลข",
-  ].join("\n"),
-});
+// ---------- ข้อ 1: agent ที่มี 2 tools ----------
+// สร้าง agent ที่มีทั้ง weatherTool และ calculateTool
+// systemPrompt บอกว่าใช้ get_weather เมื่อถามอากาศ และ calculate เมื่อต้องคำนวณ
+// แนวทาง: ใส่ทั้งสอง tool ใน tools: [...] — ไม่ต้องเขียน if/else เลือก tool เอง
+// 👉 เขียนโค้ดตรงนี้
 
-const result = await agent.invoke({
-  messages: [
-    new HumanMessage(
-      "วันนี้อากาศที่กรุงเทพฯ เป็นยังไง แล้ว 123 * 45 เท่ากับเท่าไร",
-    ),
-  ],
-});
-
-// ดูว่า agent เรียก tool อะไรบ้าง
-for (const message of result.messages) {
-  if (AIMessage.isInstance(message) && message.tool_calls?.length) {
-    console.log(
-      "tool calls:",
-      message.tool_calls.map((call) => ({
-        name: call.name,
-        args: call.args,
-      })),
-    );
-  }
-
-  console.log(`[${message.type}]`, message.text);
-}
-
-console.log("\nfinal:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: ถามคำถามที่ต้องใช้ทั้งสอง tool ----------
+// ถาม "วันนี้อากาศที่กรุงเทพฯ เป็นยังไง แล้ว 123 * 45 เท่ากับเท่าไร"
+// พิมพ์ชื่อ + args ของทุก tool call ที่ agent เรียก แล้วพิมพ์คำตอบสุดท้าย
+// แนวทาง: AIMessage.isInstance(message) && message.tool_calls?.length
+// 👉 เขียนโค้ดตรงนี้

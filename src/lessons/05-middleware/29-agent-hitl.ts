@@ -31,132 +31,29 @@ const sendEmail = tool(
   },
 );
 
-const hitlMiddleware = humanInTheLoopMiddleware({
-  interruptOn: {
-    send_email: {
-      allowedDecisions: ["approve", "edit", "reject"],
-      description: "⚠️ ต้องอนุมัติก่อนส่งอีเมล",
-    },
-  },
-});
+// ---------- ข้อ 1: ตั้งค่า HITL ให้ send_email ----------
+// ให้ send_email ต้องขออนุมัติก่อน อนุญาต approve / edit / reject พร้อมคำอธิบาย
+// แนวทาง: humanInTheLoopMiddleware({ interruptOn: { <tool name>: { allowedDecisions, description } } })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [sendEmail],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ใช้ tool send_email เมื่อถูกขอให้ส่งอีเมล ผู้ตรวจอาจแก้ไขผู้รับ/หัวข้อก่อนรันได้ ถ้าถูกแก้ให้รายงานผลตามที่รันจริงและไม่ต้องส่งซ้ำ",
-  middleware: [hitlMiddleware],
-  checkpointer: new MemorySaver(),
-});
+// ---------- ข้อ 2: agent ที่หยุดรออนุมัติ ----------
+// สร้าง agent (sendEmail + middleware ข้อ 1) — ต้องมี checkpointer เพื่อจำ state ตอน pause
+// แล้วขอ "ส่งอีเมลถึง alice@example.com เรื่องนัดประชุมวันศุกร์" พิมพ์ __interrupt__ ที่ได้
+// แนวทาง: new MemorySaver() + thread_id — ผลที่หยุดอยู่ใน result.__interrupt__
+// 👉 เขียนโค้ดตรงนี้
 
-const config = { configurable: { thread_id: "hitl-demo-1" } };
+// ---------- ข้อ 3: approve แล้วรันต่อ ----------
+// อนุมัติด้วย thread เดิม แล้วพิมพ์คำตอบสุดท้าย
+// แนวทาง: agent.invoke(new Command({ resume: { decisions: [...] } }), config) — decisions เรียงตาม actionRequests
+// 👉 เขียนโค้ดตรงนี้
 
-// ---------- รอบที่ 1: agent หยุดรออนุมัติ ----------
-const pending = await agent.invoke(
-  {
-    messages: [
-      new HumanMessage("ส่งอีเมลถึง alice@example.com เรื่องนัดประชุมวันศุกร์"),
-    ],
-  },
-  config,
-);
+// ---------- ข้อ 4: edit — แก้ผู้รับก่อนส่ง ----------
+// ใช้ thread ใหม่ ขอส่งอีเมลเดิม แล้วตอบ interrupt ด้วยการแก้ to เป็น bob@example.com
+// แนวทาง: decision { type: "edit", editedAction: { name, args } }
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("interrupt:");
-console.dir(pending.__interrupt__, { depth: null });
-
-// ---------- รอบที่ 2: อนุมัติแล้วรันต่อ ----------
-const resumed = await agent.invoke(
-  new Command({ resume: { decisions: [{ type: "approve" }] } }),
-  config,
-);
-
-console.log("\nfinal:", resumed.messages.at(-1)?.text);
-
-// ---------- ตัวอย่าง edit: แก้ผู้รับก่อนส่ง ----------
-const editConfig = { configurable: { thread_id: "hitl-demo-edit" } };
-
-const pendingEdit = await agent.invoke(
-  {
-    messages: [
-      new HumanMessage("ส่งอีเมลถึง alice@example.com เรื่องนัดประชุมวันศุกร์"),
-    ],
-  },
-  editConfig,
-);
-
-console.log("\ninterrupt (edit):");
-console.dir(pendingEdit.__interrupt__, { depth: null });
-
-const edited = await agent.invoke(
-  new Command({
-    resume: {
-      decisions: [
-        {
-          type: "edit",
-          editedAction: {
-            name: "send_email",
-            args: {
-              to: "bob@example.com",
-              subject: "นัดประชุมวันศุกร์ (แก้ไขผู้รับ)",
-            },
-          },
-        },
-      ],
-    },
-  }),
-  editConfig,
-);
-
-console.log("\nedited final:", edited.messages.at(-1)?.text);
-
-// decision types ทั้งหมด: approve / edit / reject / respond
-// respond ใช้กับ tool ประเภท "ถามผู้ใช้" ไม่ใช่ tool ที่มีผลข้างเคียง
-
-// ---------- ตัวอย่าง respond: ให้คนตอบแทน tool ----------
-const askUser = tool(
-  async ({ question }) => `ไม่ได้ถูกเรียกจริง: ${question}`,
-  {
-    name: "ask_user",
-    description: "ถามผู้ใช้เมื่อต้องการข้อมูลเพิ่มเติม",
-    schema: z.object({ question: z.string() }),
-  },
-);
-
-const respondMiddleware = humanInTheLoopMiddleware({
-  interruptOn: {
-    ask_user: { allowedDecisions: ["respond"] },
-  },
-});
-
-const respondAgent = createAgent({
-  model: llm,
-  tools: [askUser],
-  systemPrompt: "ใช้ ask_user เมื่อต้องถามข้อมูลจากผู้ใช้",
-  middleware: [respondMiddleware],
-  checkpointer: new MemorySaver(),
-});
-
-const respondConfig = { configurable: { thread_id: "hitl-demo-respond" } };
-
-const pendingRespond = await respondAgent.invoke(
-  {
-    messages: [
-      new HumanMessage("ช่วยถามผู้ใช้ว่าชอบสีอะไร โดยใช้ ask_user"),
-    ],
-  },
-  respondConfig,
-);
-
-console.log("\ninterrupt (respond):");
-console.dir(pendingRespond.__interrupt__, { depth: null });
-
-const responded = await respondAgent.invoke(
-  new Command({
-    resume: {
-      decisions: [{ type: "respond", message: "สีฟ้า" }],
-    },
-  }),
-  respondConfig,
-);
-
-console.log("\nrespond final:", responded.messages.at(-1)?.text);
+// ---------- ข้อ 5: respond — ให้คนตอบแทน tool ----------
+// สร้าง tool "ask_user" (รับ question) และ agent ตัวใหม่ที่ interrupt ask_user โดยอนุญาตแค่ "respond"
+// ขอ "ช่วยถามผู้ใช้ว่าชอบสีอะไร โดยใช้ ask_user" แล้วตอบแทนผู้ใช้ว่า "สีฟ้า"
+// แนวทาง: decision { type: "respond", message } — ใช้กับ tool ประเภท "ถามผู้ใช้" ไม่ใช่ tool ที่มีผลข้างเคียง
+// 👉 เขียนโค้ดตรงนี้

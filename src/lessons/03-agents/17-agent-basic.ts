@@ -15,20 +15,13 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * Agent จะเลือกเองว่าจะเรียก tool กี่ครั้ง วนจนได้คำตอบสุดท้าย
  */
 
-const agent = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ และถ้ามีการคำนวณเลขให้เรียก tool calculate เสมอ",
-});
+// ---------- ข้อ 1: สร้าง agent ----------
+// สร้าง agent ที่ใช้ llm, มี calculateTool และ systemPrompt ที่สั่งให้เรียก calculate ทุกครั้งที่มีการคำนวณ
+// แนวทาง: createAgent({ model, tools, systemPrompt })
+// 👉 เขียนโค้ดตรงนี้
 
-const result = await agent.invoke({
-  messages: [new HumanMessage("123 * 45 เท่ากับเท่าไร")],
-});
-
-// ดูทุก message ใน loop: human → ai(tool_calls) → tool → ai(คำตอบ)
-for (const message of result.messages) {
-  console.log(`[${message.type}]`, message.text);
-}
-
-console.log("\nfinal:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: invoke แล้วดูทุก message ใน loop ----------
+// ถาม "123 * 45 เท่ากับเท่าไร" แล้วพิมพ์ทุก message เป็น [type] text และคำตอบสุดท้าย
+// ควรเห็นลำดับ human → ai(tool_calls) → tool → ai(คำตอบ)
+// แนวทาง: agent.invoke({ messages: [...] }) คืน result.messages
+// 👉 เขียนโค้ดตรงนี้

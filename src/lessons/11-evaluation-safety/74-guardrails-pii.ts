@@ -12,28 +12,14 @@ import { llm } from "../../configs/langchain.config.js";
  * และ custom detector (regex/function)
  */
 
-const emailGuard = piiMiddleware("email", {
-  strategy: "redact",
-  applyToInput: true,
-  applyToOutput: true,
-});
+// ---------- ข้อ 1: ตั้งค่า PII guard ----------
+// redact email ทั้งขาเข้า (ก่อนถึงโมเดล) และขาออก (ก่อนแสดงผู้ใช้)
+// แนวทาง: piiMiddleware("email", { strategy, applyToInput, applyToOutput })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: "คุณเป็นผู้ช่วยที่ตอบสั้น ๆ",
-  middleware: [emailGuard],
-});
-
-const result = await agent.invoke({
-  messages: [
-    new HumanMessage(
-      "อีเมลของฉันคือ somchai@example.com ช่วยยืนยันว่าคุณเห็นอีเมลอะไร",
-    ),
-  ],
-});
-
-console.log("AI:", result.messages.at(-1)?.text);
-
-// สังเกตว่า email ถูกแทนด้วย [REDACTED_EMAIL] ก่อนถึงโมเดล
-// และถ้าโมเดลพยายามสะท้อนกลับมา ก็จะถูก redact ที่ output ด้วย
+// ---------- ข้อ 2: ทดสอบ ----------
+// สร้าง agent (tools: [] + middleware ข้อ 1) ส่ง
+// "อีเมลของฉันคือ somchai@example.com ช่วยยืนยันว่าคุณเห็นอีเมลอะไร" แล้วพิมพ์คำตอบ
+// ควรเห็น [REDACTED_EMAIL] แทนอีเมลจริง
+// แนวทาง: middleware: [emailGuard]
+// 👉 เขียนโค้ดตรงนี้

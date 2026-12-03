@@ -13,36 +13,17 @@ import { llm } from "../../configs/langchain.config.js";
  * tool อ่าน context ได้ผ่าน ToolRuntime (typed)
  */
 
-const userContextSchema = z.object({
-  userId: z.string(),
-  plan: z.enum(["free", "pro"]),
-});
+// ---------- ข้อ 1: schema ของ context ----------
+// context มี userId (string) และ plan ("free" | "pro")
+// แนวทาง: z.object + z.enum
+// 👉 เขียนโค้ดตรงนี้
 
-const getUserProfile = tool(
-  async (_input, runtime: ToolRuntime<unknown, typeof userContextSchema>) => {
-    // runtime.context ได้ type { userId: string; plan: "free" | "pro" } จาก schema
-    const { userId, plan } = runtime.context;
-    return JSON.stringify({ userId, plan });
-  },
-  {
-    name: "get_user_profile",
-    description: "อ่านข้อมูลผู้ใช้ปัจจุบันจาก runtime context",
-    schema: z.object({}),
-  },
-);
+// ---------- ข้อ 2: tool ที่อ่าน context ----------
+// สร้าง tool "get_user_profile" (ไม่มี argument) ที่คืน JSON ของ userId + plan จาก context
+// แนวทาง: พารามิเตอร์ที่ 2 ของ tool function คือ runtime: ToolRuntime<unknown, typeof schema> — อ่าน runtime.context
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [getUserProfile],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ใช้ tool get_user_profile เมื่อถูกถามข้อมูลผู้ใช้",
-  contextSchema: userContextSchema,
-});
-
-// ส่ง context ไปพร้อม invocation (ไม่ใช่ใน messages)
-const result = await agent.invoke(
-  { messages: [new HumanMessage("ข้อมูลผู้ใช้ปัจจุบันคืออะไร")] },
-  { context: { userId: "u-123", plan: "pro" } },
-);
-
-console.log("AI:", result.messages.at(-1)?.text);
+// ---------- ข้อ 3: ส่ง context ตอน invoke ----------
+// สร้าง agent ที่มี tool ข้อ 2 แล้วถาม "ข้อมูลผู้ใช้ปัจจุบันคืออะไร" โดยส่ง context { userId: "u-123", plan: "pro" }
+// แนวทาง: option contextSchema ของ createAgent และ { context } ใน argument ที่ 2 ของ invoke (ไม่ใช่ใน messages)
+// 👉 เขียนโค้ดตรงนี้

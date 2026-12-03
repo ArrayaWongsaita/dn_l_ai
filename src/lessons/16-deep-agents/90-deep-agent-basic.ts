@@ -17,16 +17,12 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * เริ่มจาก basic ก่อน: model + tools + systemPrompt
  */
 
-const agent = await createDeepAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ และใช้ tool calculate เมื่อต้องคำนวณ",
-});
+// ---------- ข้อ 1: สร้าง deep agent ----------
+// สร้าง deep agent ที่ใช้ llm, มี calculateTool และ systemPrompt ภาษาไทยตอบสั้น ๆ
+// แนวทาง: await createDeepAgent({ model, tools, systemPrompt }) — สังเกตว่าต้อง await
+// 👉 เขียนโค้ดตรงนี้
 
-const result = await agent.invoke({
-  messages: [new HumanMessage("ช่วยคำนวณ 123 * 45 แล้วสรุปสั้น ๆ")],
-});
-
-console.log("messages:", result.messages.length);
-console.log("final:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: invoke ----------
+// ขอ "ช่วยคำนวณ 123 * 45 แล้วสรุปสั้น ๆ" แล้วพิมพ์จำนวน messages และคำตอบสุดท้าย
+// แนวทาง: invoke เหมือน agent ของ createAgent
+// 👉 เขียนโค้ดตรงนี้

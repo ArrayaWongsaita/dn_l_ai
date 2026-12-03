@@ -12,18 +12,13 @@ const State = new StateSchema({
   foo: z.string(),
 });
 
-const subgraph = new StateGraph(State)
-  .addNode("sub", (state) => ({ foo: `${state.foo} → sub` }))
-  .addEdge(START, "sub")
-  .addEdge("sub", END)
-  .compile();
+// ---------- ข้อ 1: subgraph ----------
+// สร้าง subgraph: START → "sub" (ต่อ " → sub" ท้าย foo) → END แล้ว compile
+// แนวทาง: subgraph ก็คือ StateGraph ธรรมดาที่ใช้ State เดียวกับ parent
+// 👉 เขียนโค้ดตรงนี้
 
-const parent = new StateGraph(State)
-  .addNode("start", (state) => ({ foo: `${state.foo} → start` }))
-  .addNode("child", subgraph)
-  .addEdge(START, "start")
-  .addEdge("start", "child")
-  .addEdge("child", END)
-  .compile();
-
-console.log(await parent.invoke({ foo: "hello" }));
+// ---------- ข้อ 2: ใช้ subgraph เป็น node ----------
+// parent: START → "start" (ต่อ " → start") → "child" (subgraph ข้อ 1) → END
+// invoke ด้วย foo "hello" ต้องได้ "hello → start → sub"
+// แนวทาง: state ใช้ key ร่วมกัน จึง addNode("child", subgraph) ตรง ๆ ได้
+// 👉 เขียนโค้ดตรงนี้

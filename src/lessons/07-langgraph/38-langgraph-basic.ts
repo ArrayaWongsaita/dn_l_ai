@@ -10,21 +10,13 @@ import * as z from "zod";
  * - Edge: กำหนดว่า node ถัดไปคืออะไร
  */
 
-const State = new StateSchema({
-  input: z.string(),
-  output: z.string(),
-});
+// ---------- ข้อ 1: state ----------
+// ประกาศ state ที่มี input (string) และ output (string)
+// แนวทาง: new StateSchema({ ... }) ใช้ zod กำหนดชนิดของแต่ละ key
+// 👉 เขียนโค้ดตรงนี้
 
-const graph = new StateGraph(State)
-  .addNode("upper", (state) => ({
-    output: state.input.toUpperCase(),
-  }))
-  .addEdge(START, "upper")
-  .addEdge("upper", END)
-  .compile();
-
-const result = await graph.invoke({ input: "hello langgraph" });
-
-console.log(result);
-
-// graph ที่ compile แล้วเป็น Runnable → ใช้ invoke/stream/batch ได้
+// ---------- ข้อ 2: graph 1 node ----------
+// สร้าง graph: START → "upper" → END โดย node "upper" แปลง input เป็นตัวพิมพ์ใหญ่ใส่ output แล้ว compile
+// invoke ด้วย { input: "hello langgraph" } แล้วพิมพ์ผล
+// แนวทาง: new StateGraph(State).addNode(...).addEdge(...).compile() — node คืนแค่ key ที่เปลี่ยน
+// 👉 เขียนโค้ดตรงนี้

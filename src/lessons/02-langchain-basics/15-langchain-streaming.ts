@@ -10,16 +10,8 @@ import { llm } from "../../configs/langchain.config.js";
  * chunk.text คือข้อความส่วนที่เพิ่มเข้ามาในรอบนั้น
  */
 
-const stream = await llm.stream("เล่าเรื่องตลกสั้น ๆ 1 เรื่อง");
-
-let answer = "";
-
-for await (const chunk of stream) {
-  const text = chunk.text;
-  if (!text) continue;
-
-  process.stdout.write(text);
-  answer += text;
-}
-
-console.log(`\n\nรวม ${answer.length} ตัวอักษร`);
+// ---------- ข้อ 1: stream คำตอบ ----------
+// ขอ "เล่าเรื่องตลกสั้น ๆ 1 เรื่อง" แบบ stream พิมพ์ทีละ chunk (ไม่ขึ้นบรรทัดใหม่)
+// แล้วสรุปท้ายว่าได้กี่ตัวอักษร
+// แนวทาง: llm.stream(...) คืน async iterable — ใช้ for await และ chunk.text
+// 👉 เขียนโค้ดตรงนี้

@@ -16,17 +16,9 @@ const State = new StateSchema({
   label: z.string().default(""),
 });
 
-const graph = new StateGraph(State)
-  .addNode("big", () => ({ label: "มากกว่า 10" }))
-  .addNode("small", () => ({ label: "ไม่เกิน 10" }))
-  .addConditionalEdges(
-    START,
-    (state) => (state.value > 10 ? "big" : "small"),
-    { big: "big", small: "small" },
-  )
-  .addEdge("big", END)
-  .addEdge("small", END)
-  .compile();
-
-console.log(await graph.invoke({ value: 5, label: "" }));
-console.log(await graph.invoke({ value: 20, label: "" }));
+// ---------- ข้อ 1: เลือกเส้นทางตั้งแต่ START ----------
+// node "big" ตั้ง label "มากกว่า 10", node "small" ตั้ง label "ไม่เกิน 10"
+// ให้ graph เลือกไป big เมื่อ value > 10 ไม่งั้นไป small แล้วทั้งสองไป END
+// ทดสอบด้วย value 5 และ 20
+// แนวทาง: addConditionalEdges(source, router, pathMap) — source เป็น START ได้
+// 👉 เขียนโค้ดตรงนี้

@@ -20,20 +20,8 @@ const State = new StateSchema({
   value: z.number().default(0),
 });
 
-const graph = new StateGraph(State)
-  .addNode(
-    "start",
-    () =>
-      new Command({
-        update: { value: 1 },
-        goto: "finish",
-      }),
-    { ends: ["finish"] },
-  )
-  .addNode("finish", (state) => ({ value: state.value + 10 }))
-  .addEdge(START, "start")
-  .addEdge("finish", END)
-  .compile();
-
-const result = await graph.invoke({ value: 0 });
-console.log("result:", result);
+// ---------- ข้อ 1: update + goto ใน node เดียว ----------
+// node "start" ตั้ง value = 1 แล้วกระโดดไป "finish" (ไม่ใช้ edge ธรรมดา)
+// node "finish" เพิ่ม value อีก 10 แล้วไป END — invoke ด้วย value 0 ต้องได้ 11
+// แนวทาง: node คืน new Command({ update, goto }) และต้องประกาศ { ends: [...] } ตอน addNode
+// 👉 เขียนโค้ดตรงนี้

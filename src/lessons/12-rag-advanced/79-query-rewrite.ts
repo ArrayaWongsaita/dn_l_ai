@@ -13,49 +13,13 @@ import { buildDemoIndex, searchDemo } from "../../services/rag-demo.service.js";
 
 const question = "WFH ได้กี่วัน";
 
-const rewriteSchema = z.object({
-  queries: z.array(z.string()).min(1).max(3),
-});
+// ---------- ข้อ 1: เขียนคำถามใหม่หลายแบบ ----------
+// ให้ LLM เขียนคำถามค้นหาใหม่ 1–3 แบบที่ความหมายเหมือนเดิม (ภาษาไทย คงคำสำคัญ) แล้วพิมพ์
+// แนวทาง: schema { queries: string[] } ที่จำกัด .min(1).max(3) + withStructuredOutput
+// 👉 เขียนโค้ดตรงนี้
 
-const rewriter = llm.withStructuredOutput(rewriteSchema);
-
-const rewritten = await rewriter.invoke([
-  new HumanMessage(
-    [
-      "เขียนคำถามค้นหาใหม่ 2-3 แบบ ที่ความหมายเหมือนเดิม",
-      "ใช้ภาษาไทย และคงคำสำคัญไว้",
-      "",
-      `คำถามเดิม: ${question}`,
-    ].join("\n"),
-  ),
-]);
-
-console.log("queries:", rewritten.queries);
-
-const db = await buildDemoIndex();
-const seen = new Map<string, { text: string; source: string; distance: number }>();
-
-for (const query of rewritten.queries) {
-  const matches = await searchDemo(db, query, 3);
-
-  for (const match of matches) {
-    if (!seen.has(match.text)) {
-      seen.set(match.text, {
-        text: match.text,
-        source: match.source,
-        distance: match.distance,
-      });
-    }
-  }
-}
-
-const merged = [...seen.values()]
-  .sort((a, b) => a.distance - b.distance)
-  .slice(0, 3);
-
-console.log("\nmerged results:");
-for (const item of merged) {
-  console.log(`[${item.source}] ${item.distance.toFixed(3)} ${item.text}`);
-}
-
-db.close();
+// ---------- ข้อ 2: ค้นทุกแบบ แล้วรวมผล ----------
+// ค้นทุก query (k = 3) รวมผลโดยตัดตัวซ้ำ (ใช้ text เป็น key) เรียงตาม distance น้อยไปมาก เก็บ 3 ตัว
+// พิมพ์ source, distance, text แล้วปิด DB
+// แนวทาง: buildDemoIndex() + searchDemo() และ Map เพื่อตัด duplicate
+// 👉 เขียนโค้ดตรงนี้

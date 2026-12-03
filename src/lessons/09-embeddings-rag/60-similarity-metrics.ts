@@ -11,20 +11,10 @@ import { cosineSimilarity, embed } from "../../services/embedding.service.js";
  * และการเรียงลำดับด้วย L2 ก็ได้ผลเดียวกัน (L2² = 2 − 2·cosine)
  */
 
-function dotProduct(a: number[], b: number[]): number {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) sum += a[i]! * b[i]!;
-  return sum;
-}
-
-function euclideanDistance(a: number[], b: number[]): number {
-  let sum = 0;
-  for (let i = 0; i < a.length; i++) {
-    const diff = a[i]! - b[i]!;
-    sum += diff * diff;
-  }
-  return Math.sqrt(sum);
-}
+// ---------- ข้อ 1: เขียน metric เอง ----------
+// เขียน dotProduct(a, b) และ euclideanDistance(a, b) สำหรับ number[] ความยาวเท่ากัน
+// แนวทาง: dot = ผลรวมของ a[i] * b[i], L2 = รากที่สองของผลรวม (a[i] - b[i])²
+// 👉 เขียนโค้ดตรงนี้
 
 const sentences = [
   "ฉันชอบกินพิซซ่าและพาสต้า",
@@ -34,20 +24,9 @@ const sentences = [
 ];
 
 const query = "ชอบอาหารอะไร";
-const [queryVector, ...sentenceVectors] = await embed([query, ...sentences]);
 
-console.log("query:", query);
-console.log("\nmetric          cosine    dot      L2");
-
-sentences.forEach((sentence, index) => {
-  const vector = sentenceVectors[index]!;
-  const cosine = cosineSimilarity(queryVector!, vector);
-  const dot = dotProduct(queryVector!, vector);
-  const l2 = euclideanDistance(queryVector!, vector);
-
-  console.log(
-    `${sentence.padEnd(28).slice(0, 28)} ${cosine.toFixed(3)}    ${dot.toFixed(1)}   ${l2.toFixed(1)}`,
-  );
-});
-
-// cosine สูง = ใกล้, L2 ต่ำ = ใกล้
+// ---------- ข้อ 2: เทียบ 3 metric ----------
+// embed query และทุกประโยคในครั้งเดียว แล้วพิมพ์ตาราง: ประโยค | cosine | dot | L2
+// สังเกต: cosine สูง = ใกล้, L2 ต่ำ = ใกล้
+// แนวทาง: cosineSimilarity มีให้แล้วใน embedding.service — destructure [queryVector, ...sentenceVectors]
+// 👉 เขียนโค้ดตรงนี้

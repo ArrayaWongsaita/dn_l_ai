@@ -55,20 +55,13 @@ const countCheckpoints = async () => {
 
 console.log("checkpoints ก่อน prune:", await countCheckpoints());
 
-await saver.prune([threadId], { strategy: "keep_latest" });
+// ---------- ข้อ 1: prune แบบ keep_latest ----------
+// เก็บไว้แค่ checkpoint ล่าสุดของ thread แล้วพิมพ์จำนวนหลัง prune
+// จากนั้นพิสูจน์ว่า state ล่าสุดยังอยู่ และ invoke ต่อได้ตามปกติ
+// แนวทาง: saver.prune([threadId], { strategy: "keep_latest" }) และ graph.getState(config)
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("checkpoints หลัง prune:", await countCheckpoints());
-
-const state = await graph.getState(config);
-console.log("state ล่าสุดยังอยู่:", state.values);
-
-// ทำงานต่อจาก checkpoint ล่าสุดได้ตามปกติ
-const next = await graph.invoke({}, config);
-console.log("invoke ต่อหลัง prune:", next);
-
-// ---------- ลบทั้ง thread ----------
-await saver.prune([threadId], { strategy: "delete" });
-console.log("\nหลัง prune แบบ delete:", await countCheckpoints(), "checkpoints");
-
-await client.end();
-await saver.end();
+// ---------- ข้อ 2: ลบทั้ง thread ----------
+// prune แบบลบทั้ง thread แล้วพิมพ์จำนวน checkpoint (ต้องเป็น 0) จากนั้นปิด client และ saver
+// แนวทาง: strategy: "delete"
+// 👉 เขียนโค้ดตรงนี้

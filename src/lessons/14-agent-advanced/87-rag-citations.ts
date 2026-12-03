@@ -16,64 +16,23 @@ const question = "ลาพักร้อนได้กี่วัน";
 // chunk ที่ตอบเรื่องลาพักร้อนได้จริง: 1 (พนักงานใหม่) และ 7 (ครบ 1 ปี)
 const relevantIds = new Set([1, 7]);
 
-const db = await buildDemoIndex();
-const matches = await searchDemo(db, question, 2);
+// ---------- ข้อ 1: retrieve + context ที่มีเลขอ้างอิง ----------
+// ค้น 2 chunk แล้วสร้าง context รูป "[1] (id=<rowid>) <text>"
+// แนวทาง: buildDemoIndex() + searchDemo(db, question, 2)
+// 👉 เขียนโค้ดตรงนี้
 
-const context = matches
-  .map((match, index) => `[${index + 1}] (id=${match.rowid}) ${match.text}`)
-  .join("\n");
+// ---------- ข้อ 2: ตอบพร้อม citation ----------
+// ให้โมเดลตอบจาก context เท่านั้น และต้องอ้างอิง [1], [2] ท้ายประโยค
+// พิมพ์คำตอบ และตรวจว่ามี citation จริงไหม
+// แนวทาง: regex /\[[12]\]/
+// 👉 เขียนโค้ดตรงนี้
 
-const response = await llm.invoke([
-  new HumanMessage(
-    [
-      "ตอบคำถามโดยใช้ข้อมูลต่อไปนี้เท่านั้น",
-      "ต้องอ้างอิงแหล่งที่มาด้วย [1], [2] ท้ายประโยค",
-      "",
-      context,
-      "",
-      `คำถาม: ${question}`,
-    ].join("\n"),
-  ),
-]);
+// ---------- ข้อ 3: faithfulness ด้วย LLM-as-judge ----------
+// ให้ judge ตรวจว่าคำตอบถูกสนับสนุนโดย context ไหม คืน faithful (boolean), score (0–1), reason
+// แนวทาง: withStructuredOutput + prompt ที่มีทั้ง Context และ Answer
+// 👉 เขียนโค้ดตรงนี้
 
-const answer = response.text;
-console.log("answer:", answer);
-console.log("has citation:", /\[[12]\]/.test(answer));
-
-const judgeSchema = z.object({
-  faithful: z.boolean(),
-  score: z.number().min(0).max(1),
-  reason: z.string(),
-});
-
-const judge = llm.withStructuredOutput(judgeSchema);
-
-const verdict = await judge.invoke([
-  new HumanMessage(
-    [
-      "ตรวจว่าคำตอบนี้ถูกสนับสนุนโดย context หรือไม่",
-      "ให้ score 0-1 และเหตุผลสั้น ๆ",
-      "",
-      "Context:",
-      context,
-      "",
-      "Answer:",
-      answer,
-    ].join("\n"),
-  ),
-]);
-
-console.log("\nfaithfulness:", verdict);
-
-const retrievedIds = new Set(matches.map((match) => match.rowid));
-const relevantRetrieved = [...retrievedIds].filter((id) =>
-  relevantIds.has(id),
-).length;
-
-console.log(
-  "context precision:",
-  (relevantRetrieved / retrievedIds.size).toFixed(2),
-);
-console.log("retrieved ids:", [...retrievedIds]);
-
-db.close();
+// ---------- ข้อ 4: context precision ----------
+// คำนวณสัดส่วน chunk ที่ดึงมาซึ่งอยู่ใน relevantIds พิมพ์ (ทศนิยม 2 ตำแหน่ง) พร้อม id ที่ดึงมา แล้วปิด DB
+// แนวทาง: precision = จำนวนที่เกี่ยวข้องจริง / จำนวนที่ดึงมา
+// 👉 เขียนโค้ดตรงนี้

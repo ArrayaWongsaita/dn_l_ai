@@ -59,104 +59,31 @@ class SqliteMemoryStore {
     return namespace.join("/");
   }
 
-  /** เพิ่มหรือแก้ memory แล้ว embed ข้อความใหม่ */
-  async put(namespace: string[], key: string, value: MemoryValue) {
-    const [vector] = await embed([JSON.stringify(value)]);
-    const ns = this.ns(namespace);
+  // ---------- ข้อ 1: put — เพิ่มหรือแก้ memory ----------
+  // embed JSON ของ value แล้วใน transaction เดียว:
+  //   - insert ลง memories ถ้า (namespace, key) ซ้ำให้แก้ value แทน แล้วเอา id กลับมา
+  //   - เขียน vector ลง memory_vectors ด้วย rowid = id นั้น
+  // แนวทาง: INSERT ... ON CONFLICT (namespace, key) DO UPDATE ... RETURNING id
+  //          vec0 ไม่มี UPSERT ต้องลบ vector เดิมก่อน — rowid ส่งเป็น BigInt, vector เป็น Float32Array
+  // 👉 เขียนโค้ดตรงนี้ (async put(namespace: string[], key: string, value: MemoryValue))
 
-    this.db.transaction(() => {
-      const { id } = this.db
-        .prepare(
-          `INSERT INTO memories (namespace, key, value) VALUES (?, ?, ?)
-           ON CONFLICT (namespace, key) DO UPDATE SET value = excluded.value
-           RETURNING id`,
-        )
-        .get(ns, key, JSON.stringify(value)) as { id: number };
-
-      // vec0 ไม่มี UPSERT → ลบ vector เดิม (ถ้ามี) แล้ว insert ใหม่
-      this.db.prepare("DELETE FROM memory_vectors WHERE rowid = ?").run(BigInt(id));
-      this.db
-        .prepare("INSERT INTO memory_vectors (rowid, embedding, namespace) VALUES (?, ?, ?)")
-        .run(BigInt(id), new Float32Array(vector!), ns);
-    })();
-  }
-
-  /** ค้นด้วยความหมาย เฉพาะใน namespace ที่ระบุ */
-  async search(
-    namespace: string[],
-    options: { query: string; limit?: number },
-  ): Promise<MemoryItem[]> {
-    const [queryVector] = await embed([options.query]);
-
-    const rows = this.db
-      .prepare(
-        `SELECT m.key, m.value, v.distance
-         FROM memory_vectors v
-         JOIN memories m ON m.id = v.rowid
-         WHERE v.embedding MATCH ?
-           AND k = ?
-           AND v.namespace = ?
-         ORDER BY v.distance`,
-      )
-      .all(
-        new Float32Array(queryVector!),
-        options.limit ?? 10,
-        this.ns(namespace),
-      ) as Array<{ key: string; value: string; distance: number }>;
-
-    return rows.map((row) => ({
-      namespace,
-      key: row.key,
-      value: JSON.parse(row.value) as MemoryValue,
-      score: 1 - row.distance,
-    }));
-  }
+  // ---------- ข้อ 2: search — ค้นด้วยความหมายใน namespace เดียว ----------
+  // embed คำถามแล้วหา memory ที่ใกล้ที่สุด k ตัว เฉพาะ namespace ที่ระบุ คืนเป็น MemoryItem[]
+  // แนวทาง: WHERE v.embedding MATCH ? AND k = ? AND v.namespace = ? แล้ว JOIN memories
+  //          score = 1 - distance
+  // 👉 เขียนโค้ดตรงนี้ (async search(namespace: string[], options: { query: string; limit?: number }): Promise<MemoryItem[]>)
 
   close() {
     this.db.close();
   }
 }
 
-// ---------- demo ----------
-fs.mkdirSync("data", { recursive: true });
-const store = new SqliteMemoryStore("data/memory.db");
-
-const namespace = ["sqlite-user-1", "memories"];
-
-await store.put(namespace, "pref-food", {
-  memory: "ผู้ใช้ชอบกินพิซซ่าและพาสต้า",
-});
-await store.put(namespace, "pref-drink", {
-  memory: "ผู้ใช้ชอบดื่มกาแฟดำ",
-});
-await store.put(namespace, "pref-work", {
-  memory: "ผู้ใช้ทำงานจากบ้าน 2 วันต่อสัปดาห์",
-});
-
-// memory ของ user อื่น — ต้องไม่โผล่ในผลค้นหาของ sqlite-user-1
-await store.put(["sqlite-user-2", "memories"], "pref-food", {
-  memory: "ผู้ใช้ชอบกินซูชิ",
-});
-
-const items = await store.search(namespace, {
-  query: "ผู้ใช้ชอบอาหารอะไร",
-  limit: 2,
-});
-
-console.log("semantic search (sqlite-user-1):");
-for (const item of items) {
-  console.log("-", item.key, item.value, "| score:", item.score.toFixed(4));
-}
-
-// put key เดิมซ้ำ = แก้ไข (ไม่เพิ่มแถวใหม่)
-await store.put(namespace, "pref-drink", {
-  memory: "ผู้ใช้เลิกกาแฟแล้ว หันมาดื่มชาเขียว",
-});
-
-const updated = await store.search(namespace, {
-  query: "ผู้ใช้ชอบดื่มอะไร",
-  limit: 1,
-});
-console.log("\nหลังแก้ pref-drink:", updated[0]?.value);
-
-store.close();
+// ---------- ข้อ 3: ทดลองใช้ store ----------
+// เปิด data/memory.db (สร้างโฟลเดอร์ data ถ้ายังไม่มี) แล้ว:
+//   - put memory 3 รายการให้ ["sqlite-user-1", "memories"] (อาหาร, เครื่องดื่ม, การทำงาน)
+//   - put memory เรื่องอาหารของ ["sqlite-user-2", "memories"] ซึ่งต้องไม่โผล่ในผลของ user-1
+//   - search "ผู้ใช้ชอบอาหารอะไร" limit 2 พิมพ์ key, value, score
+//   - put "pref-drink" ซ้ำด้วยข้อความใหม่ แล้ว search อีกครั้งให้เห็นค่าที่แก้แล้ว
+//   - ปิด store
+// แนวทาง: put key เดิมซ้ำ = แก้ไข ไม่เพิ่มแถวใหม่
+// 👉 เขียนโค้ดตรงนี้

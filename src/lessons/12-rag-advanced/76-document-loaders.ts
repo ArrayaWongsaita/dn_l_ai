@@ -14,23 +14,13 @@ import { chunkText } from "../../services/chunking.service.js";
 
 const docsDir = "data/docs"; // มีไฟล์นโยบาย .md ตัวอย่างอยู่แล้ว 3 ไฟล์
 
-// 1) load: อ่านทุกไฟล์ .md / .txt ในโฟลเดอร์
-const files = fs
-  .readdirSync(docsDir)
-  .filter((name) => /\.(md|txt)$/.test(name))
-  .sort();
+// ---------- ข้อ 1: load ----------
+// อ่านชื่อไฟล์ .md และ .txt ทั้งหมดใน docsDir เรียงตามชื่อ
+// แนวทาง: fs.readdirSync + filter ด้วย regex นามสกุลไฟล์
+// 👉 เขียนโค้ดตรงนี้
 
-// 2) chunk: แบ่งแต่ละไฟล์ แล้วให้ id ต่อเนื่องทั้งชุด (source = ชื่อไฟล์)
-const allChunks = files
-  .flatMap((name) =>
-    chunkText(fs.readFileSync(path.join(docsDir, name), "utf8"), name),
-  )
-  .map((chunk, index) => ({ ...chunk, id: index + 1 }));
-
-console.log("โหลดไฟล์:", files.length);
-console.log("chunks ทั้งหมด:", allChunks.length);
-
-for (const chunk of allChunks) {
-  console.log(`\n[${chunk.id}] ${chunk.source}`);
-  console.log(chunk.text);
-}
+// ---------- ข้อ 2: chunk ----------
+// แบ่งทุกไฟล์เป็น chunk (source = ชื่อไฟล์) แล้วให้ id ต่อเนื่องทั้งชุด 1, 2, 3, ...
+// พิมพ์จำนวนไฟล์, จำนวน chunk แล้วพิมพ์ id, source, text ของทุก chunk
+// แนวทาง: flatMap ไฟล์ → chunkText(content, name) แล้ว map ใส่ id ใหม่ (chunkText นับ id ใหม่ทุกไฟล์)
+// 👉 เขียนโค้ดตรงนี้

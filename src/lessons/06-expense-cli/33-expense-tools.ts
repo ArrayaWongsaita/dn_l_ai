@@ -13,26 +13,12 @@ import {
  * ทดสอบด้วย tool.invoke() ตรง ๆ ก่อนส่งให้ agent
  */
 
-const added = await addExpenseTool.invoke({
-  title: "ค่าแท็กซี่",
-  amountBaht: 85,
-  category: "travel",
-});
-console.log("added:", added);
-
-const listed = await listExpensesTool.invoke({ limit: 5 });
-console.log("listed:", listed);
-
-const updated = await updateExpenseTool.invoke({
-  id: added.id,
-  amountBaht: 95,
-});
-console.log("updated:", updated);
-
-const summary = await summarizeExpensesTool.invoke({});
-console.log("summary:", summary);
-
-const deleted = await deleteExpenseTool.invoke({
-  id: added.id,
-});
-console.log("deleted:", deleted);
+// ---------- ข้อ 1: เรียก tool ตรง ๆ ----------
+// ทดสอบ tools ด้วย .invoke() ตามลำดับ แล้วพิมพ์ผลทุกขั้น:
+//   1. เพิ่ม "ค่าแท็กซี่" 85 บาท หมวด travel
+//   2. list 5 รายการ
+//   3. แก้รายการที่เพิ่มเป็น 95 บาท
+//   4. สรุปยอด
+//   5. ลบรายการที่เพิ่ม
+// แนวทาง: tool.invoke(args) — args ต้องตรงกับ schema ของแต่ละ tool (ดู src/tools/expense.tool.ts)
+// 👉 เขียนโค้ดตรงนี้

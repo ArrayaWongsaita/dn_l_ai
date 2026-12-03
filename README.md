@@ -183,6 +183,47 @@ pnpm run 14
 pnpm typecheck     # ตรวจ type ทั้งโปรเจกต์
 ```
 
+## วิธีทำแบบฝึกหัด
+
+branch `main` เป็นโจทย์ ทุกไฟล์ใน `src/lessons/` (ยกเว้น `00-setup.ts`) มีโครงแบบนี้:
+
+```ts
+// ---------- ข้อ 1: <สิ่งที่ต้องทำ> ----------
+// <รายละเอียดโจทย์ และผลที่ควรได้>
+// แนวทาง: <ใบ้ว่าใช้ฟังก์ชัน/แนวคิดอะไร>
+// 👉 เขียนโค้ดตรงนี้
+```
+
+1. เปิดไฟล์ lesson อ่าน header ด้านบนก่อน (อธิบายแนวคิดของบทนั้น)
+2. เขียนโค้ดใต้บรรทัด `👉` ของแต่ละข้อ เรียงตามลำดับ (ข้อหลังมักใช้ตัวแปรจากข้อก่อน)
+3. รัน `pnpm run NN` ดูผล และ `pnpm typecheck` ตรวจ type
+
+ไฟล์ใน `src/configs/`, `src/services/`, `src/tools/` และ `src/mcp/` ให้มาครบแล้ว เรียกใช้ได้เลยโดยไม่ต้องเขียนเอง
+
+## ดูเฉลย
+
+เฉลยอยู่ที่ branch `solutions` (โค้ดเต็มของทุก lesson)
+
+```bash
+git fetch origin
+
+# ดูเฉลยทั้งไฟล์ของ lesson หนึ่ง
+git show origin/solutions:src/lessons/03-agents/17-agent-basic.ts
+
+# เทียบโค้ดของเรากับเฉลยทั้งบท
+git diff origin/solutions -- src/lessons/07-langgraph/
+```
+
+ถ้าจะสลับไปดูเฉลยทั้ง branch ขณะที่ยังมีงานค้าง ให้เก็บงานไว้ก่อน:
+
+```bash
+git stash
+git switch solutions      # ครั้งแรกจะสร้าง branch ตาม origin/solutions ให้
+# ... ดูเฉลย ...
+git switch main
+git stash pop
+```
+
 ## Optional / ทางเลือก
 
 | ต้องการ | คำสั่ง |

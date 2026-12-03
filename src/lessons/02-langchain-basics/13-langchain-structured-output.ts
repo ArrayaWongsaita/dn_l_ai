@@ -11,18 +11,13 @@ import { llm } from "../../configs/langchain.config.js";
  * ผลลัพธ์ที่ได้เป็น object ตาม zod schema พร้อม type ที่ถูกต้อง
  */
 
-const studentSchema = z.object({
-  name: z.string().describe("ชื่อนักเรียน"),
-  age: z.number().int().describe("อายุ"),
-  grade: z.number().min(0).max(4).describe("เกรดเฉลี่ย 0-4"),
-  subjects: z.array(z.string()).describe("วิชาที่เรียน"),
-});
+// ---------- ข้อ 1: schema พร้อมคำอธิบาย ----------
+// สร้าง zod schema ของนักเรียน: name, age (int), grade (0–4), subjects (array)
+// ใส่ .describe() ทุก field ให้โมเดลรู้ว่าแต่ละ field คืออะไร
+// แนวทาง: z.object({ ... }) แบบ lesson 03 แต่เพิ่ม .describe("...")
+// 👉 เขียนโค้ดตรงนี้
 
-const structuredLlm = llm.withStructuredOutput(studentSchema);
-
-const student = await structuredLlm.invoke(
-  "สร้างข้อมูลนักเรียนสมมติ 1 คน พร้อมเกรดและรายชื่อวิชา",
-);
-
-console.log(student);
-console.log(`${student.name} อายุ ${student.age} ปี GPA ${student.grade}`);
+// ---------- ข้อ 2: ให้ LangChain จัดการ structured output ----------
+// ขอ "ข้อมูลนักเรียนสมมติ 1 คน" แล้วพิมพ์ object ที่ได้ + ชื่อ อายุ GPA (ไม่ต้อง JSON.parse เอง)
+// แนวทาง: llm.withStructuredOutput(schema) คืนโมเดลที่ invoke แล้วได้ object ตาม schema
+// 👉 เขียนโค้ดตรงนี้

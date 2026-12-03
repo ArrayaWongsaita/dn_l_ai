@@ -51,61 +51,21 @@ const seeded = await addExpense({
 console.log(`ตัวอย่างรายการ id=${seeded.id} (กาแฟ 65 บาท)`);
 console.log('พิมพ์ "ลบรายการ id ' + seeded.id + '" เพื่อทดสอบ\n');
 
-async function runTurn(input: string) {
-  let result = await agent.invoke(
-    { messages: [new HumanMessage(input)] },
-    config,
-  );
-
-  while (result.__interrupt__?.length) {
-    const decisions: Decision[] = [];
-
-    for (const interrupt of result.__interrupt__) {
-      // batched mode: value = { actionRequests, reviewConfigs }
-      const value = interrupt.value as HITLRequest;
-
-      for (const action of value.actionRequests) {
-        console.log(`\n🔐 ขออนุมัติ: ${action.name}`);
-        console.log("   args:", JSON.stringify(action.args));
-        if (action.description) console.log("   ", action.description);
-
-        const answer = (await rl.question("อนุมัติ? (y/n): "))
-          .trim()
-          .toLowerCase();
-
-        decisions.push(
-          answer === "y"
-            ? { type: "approve" }
-            : { type: "reject", message: "ผู้ใช้ไม่อนุมัติให้ลบรายการนี้" },
-        );
-      }
-    }
-
-    result = await agent.invoke(
-      new Command({ resume: { decisions } }),
-      config,
-    );
-  }
-
-  console.log(`AI: ${result.messages.at(-1)?.text}\n`);
-}
+// ---------- ข้อ 1: runTurn — ถาม y/n ก่อนลบ ----------
+// เขียน async function runTurn(input: string):
+//   - invoke agent ด้วยข้อความของผู้ใช้
+//   - ตราบใดที่ยังมี __interrupt__ ให้แสดงชื่อ tool + args ของทุก actionRequest แล้วถาม "อนุมัติ? (y/n)"
+//   - y → approve, อื่น ๆ → reject พร้อมเหตุผล แล้ว resume ด้วย decisions ตามลำดับ
+//   - จบแล้วพิมพ์ "AI: ..."
+// แนวทาง: interrupt.value เป็น HITLRequest ({ actionRequests, reviewConfigs }) — decisions เป็น Decision[]
+// 👉 เขียนโค้ดตรงนี้
 
 console.log('Expense CLI (HITL) พร้อมแล้ว — พิมพ์ "exit" เพื่อออก\n');
 
-while (true) {
-  let input: string;
-
-  try {
-    input = (await rl.question("คุณ: ")).trim();
-  } catch {
-    break;
-  }
-
-  if (!input) continue;
-  if (input === "exit" || input === "quit") break;
-
-  await runTurn(input);
-}
+// ---------- ข้อ 2: CLI loop ----------
+// วนรับข้อความ (ข้ามบรรทัดว่าง) จนพิมพ์ exit/quit หรือ stdin ปิด แล้วส่งแต่ละข้อความให้ runTurn
+// แนวทาง: rl.question("คุณ: ") ใน try/catch เหมือน lesson 34
+// 👉 เขียนโค้ดตรงนี้
 
 rl.close();
 

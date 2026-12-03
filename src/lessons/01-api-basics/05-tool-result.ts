@@ -45,53 +45,15 @@ const messages: ChatMessage[] = [
 
 const MAX_ROUNDS = 5; // กัน loop ไม่จบ ถ้าโมเดลเรียก tool ซ้ำไม่หยุด
 
-for (let round = 1; round <= MAX_ROUNDS; round++) {
-  console.log(`\n--- round ${round} ---`);
+// ---------- ข้อ 1: tool loop ----------
+// วนไม่เกิน MAX_ROUNDS รอบ: เรียก chat → เก็บคำตอบลง messages
+//   - ถ้าไม่มี tool_calls = ได้คำตอบสุดท้าย พิมพ์แล้วจบ
+//   - ถ้ามี ให้รัน getWeather จริงทีละ tool call แล้ว push ผลกลับเป็น role "tool"
+//   - tool ที่ไม่รู้จัก ให้ส่ง { error } กลับไปแทน
+// แนวทาง: เช็คจาก message.tool_calls โดยตรง (บาง provider ส่ง finish_reason = "stop" มาทั้งที่มี tool_calls)
+// 👉 เขียนโค้ดตรงนี้
 
-  const choice = await chat(messages);
-  const message = choice.message;
-
-  // เก็บคำตอบของโมเดลลง history ทุกครั้ง (สำคัญ: ต้องเก็บ tool_calls มาด้วย)
-  messages.push(message);
-
-  // ถ้าโมเดลไม่ได้ขอเรียก tool แปลว่าจบแล้ว ได้คำตอบสุดท้าย
-  // เช็คจาก tool_calls โดยตรง เพราะ provider แบบ OpenAI-compatible บางเจ้า
-  // ส่ง finish_reason = "stop" มาทั้งที่มี tool_calls
-  if (!message.tool_calls?.length) {
-    console.log("คำตอบสุดท้าย:", message.content);
-    break;
-  }
-
-  // โมเดลอาจขอเรียกหลาย tool พร้อมกันในรอบเดียว
-  for (const toolCall of message.tool_calls ?? []) {
-    const name = toolCall.function.name;
-
-    if (name !== "get_weather") {
-      messages.push({
-        role: "tool",
-        tool_call_id: toolCall.id,
-        content: JSON.stringify({ error: `ไม่รู้จัก tool: ${name}` }),
-      });
-      continue;
-    }
-
-    // arguments มาเป็น string ของ JSON → parse แล้ว validate ด้วย zod อีกชั้น
-    const args = weatherArgsSchema.parse(JSON.parse(toolCall.function.arguments));
-
-    // ลงมือรันฟังก์ชันจริง
-    const result = await getWeather(args);
-    console.log(`เรียก get_weather(${JSON.stringify(args)}) →`, result);
-
-    // ส่งผลลัพธ์กลับให้โมเดล โดยอ้าง tool_call_id เดียวกัน
-    messages.push({
-      role: "tool",
-      tool_call_id: toolCall.id,
-      content: JSON.stringify(result),
-    });
-  }
-}
-
-console.log("\n--- history ที่ส่งไปรอบสุดท้าย ---");
-for (const m of messages) {
-  console.log(m.role, m.tool_call_id ?? "", m.content ?? "(tool_calls)");
-}
+// ---------- ข้อ 2: ดู history ----------
+// พิมพ์ทุก message ใน history: role, tool_call_id (ถ้ามี) และ content
+// แนวทาง: assistant ที่เรียก tool มี content เป็น null
+// 👉 เขียนโค้ดตรงนี้

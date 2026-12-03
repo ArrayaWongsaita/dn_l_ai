@@ -31,53 +31,13 @@ db.exec(`
   );
 `);
 
-const vectors = await embed(docs.map((doc) => doc.text));
-const insert = db.prepare(
-  "INSERT INTO vec_chunks(rowid, embedding, source, category, text) VALUES (?, ?, ?, ?, ?)",
-);
+// ---------- ข้อ 1: insert พร้อม metadata ----------
+// embed ข้อความของ docs แล้ว insert ลง vec_chunks พร้อม source และ category ของแต่ละรายการ
+// แนวทาง: เหมือน lesson 63 แต่ source/category มาจาก doc
+// 👉 เขียนโค้ดตรงนี้
 
-db.transaction(() => {
-  docs.forEach((doc, index) => {
-    insert.run(
-      BigInt(index + 1),
-      new Float32Array(vectors[index]!),
-      doc.source,
-      doc.category,
-      doc.text,
-    );
-  });
-})();
-
-const question = "ลาพักร้อนได้กี่วัน";
-const [queryVector] = await embed([question]);
-
-const rows = db
-  .prepare(
-    `
-    SELECT rowid, text, source, category, distance
-    FROM vec_chunks
-    WHERE embedding MATCH ?
-      AND k = 3
-      AND category = ?
-    ORDER BY distance
-  `,
-  )
-  .all(new Float32Array(queryVector!), "leave") as Array<{
-  rowid: number;
-  text: string;
-  source: string;
-  category: string;
-  distance: number;
-}>;
-
-console.log("query:", question);
-console.log("filter: category = leave\n");
-
-for (const row of rows) {
-  console.log(`${row.distance.toFixed(4)} [${row.source}] ${row.text}`);
-}
-
-// ถ้าต้องการแบ่งกลุ่มใหญ่ ๆ ให้ใช้ partition key เช่น user_id
-// CREATE VIRTUAL TABLE ... USING vec0(user_id integer partition key, ...)
-
-db.close();
+// ---------- ข้อ 2: KNN + กรองด้วย metadata ----------
+// ค้น "ลาพักร้อนได้กี่วัน" k = 3 เฉพาะ category "leave" แล้วพิมพ์ distance, source, text และปิด DB
+// แนวทาง: metadata column ใช้ใน WHERE ของ KNN ได้ (ต่างจาก +text) — ส่งค่า category เป็น parameter
+//          (กลุ่มใหญ่ ๆ เช่น user_id ใช้ partition key แทนได้)
+// 👉 เขียนโค้ดตรงนี้

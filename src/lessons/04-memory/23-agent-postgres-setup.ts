@@ -22,28 +22,13 @@ import { env } from "../../configs/env.config.js";
 
 const connectionString = env.LANGGRAPH_DATABASE_URL;
 
-const checkpointer = PostgresSaver.fromConnString(connectionString);
+// ---------- ข้อ 1: สร้าง PostgresSaver แล้ว setup ----------
+// ต่อ Postgres ด้วย connectionString แล้วสร้างตารางของ checkpointer
+// แนวทาง: PostgresSaver.fromConnString(...) แล้ว await .setup() (เรียกซ้ำได้ ไม่ error)
+// 👉 เขียนโค้ดตรงนี้
 
-// สร้างตาราง checkpoints / checkpoint_blobs / checkpoint_writes / checkpoint_migrations
-// เรียกซ้ำได้ ไม่ error (idempotent)
-await checkpointer.setup();
-
-const agent = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt: "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-  checkpointer,
-});
-
-const config = { configurable: { thread_id: "pg-demo-1" } };
-
-const result = await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่อนนท์ จำชื่อนี้ไว้นะ")] },
-  config,
-);
-
-console.log("AI:", result.messages.at(-1)?.text);
-console.log("(agent ไม่รู้ว่ามี Postgres — checkpointer เก็บ state ให้เบื้องหลัง)");
-console.log("บันทึกลง Postgres แล้ว (thread: pg-demo-1)");
-
-await checkpointer.end();
+// ---------- ข้อ 2: ใช้กับ agent ----------
+// สร้าง agent ที่ใช้ checkpointer จากข้อ 1 แล้ว invoke "ฉันชื่อนนท์ จำชื่อนี้ไว้นะ" ใน thread "pg-demo-1"
+// พิมพ์คำตอบ แล้วปิด connection ของ checkpointer
+// แนวทาง: ส่ง checkpointer ให้ createAgent เหมือน MemorySaver — ปิดด้วย .end()
+// 👉 เขียนโค้ดตรงนี้

@@ -26,55 +26,20 @@ const seeded = await addExpense({
   category: "test",
 });
 
-const hitlMiddleware = humanInTheLoopMiddleware({
-  interruptOn: {
-    delete_expense: {
-      allowedDecisions: ["approve", "reject"],
-      description: "⚠️ ต้องอนุมัติก่อนลบรายการ",
-    },
-  },
-});
+// ---------- ข้อ 1: HITL เฉพาะ delete_expense ----------
+// ให้ delete_expense ต้องอนุมัติก่อน (approve / reject) ส่วน tool อื่นทำงานทันที
+// แล้วสร้าง agent ที่มี expenseTools + middleware นี้ + MemorySaver
+// แนวทาง: humanInTheLoopMiddleware({ interruptOn: { delete_expense: {...} } })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: expenseTools,
-  systemPrompt:
-    "คุณเป็นผู้ช่วยจดรายจ่ายภาษาไทย ใช้ delete_expense เมื่อถูกขอให้ลบ",
-  middleware: [hitlMiddleware],
-  checkpointer: new MemorySaver(),
-});
+// ---------- ข้อ 2: ขอลบ → ถูก pause → approve ----------
+// ขอ "ลบรายการ id <seeded.id> ให้หน่อย"
+// ถ้าไม่มี __interrupt__ (โมเดลไม่ได้เรียก delete) ให้พิมพ์คำตอบแล้วห้าม resume
+// ถ้ามี ให้พิมพ์ interrupt แล้ว approve พิมพ์คำตอบสุดท้าย
+// แนวทาง: new Command({ resume: { decisions: [...] } }) ด้วย config เดิม
+// 👉 เขียนโค้ดตรงนี้
 
-const config = { configurable: { thread_id: "expense-hitl-demo" } };
-
-// ---------- รอบที่ 1: ขอลบ → ถูก pause ----------
-const pending = await agent.invoke(
-  {
-    messages: [new HumanMessage(`ลบรายการ id ${seeded.id} ให้หน่อย`)],
-  },
-  config,
-);
-
-if (!pending.__interrupt__?.length) {
-  // โมเดลไม่ได้เรียก delete_expense → ไม่มีอะไรรออนุมัติ ห้าม resume
-  console.log("โมเดลไม่ได้ขอลบ:", pending.messages.at(-1)?.text);
-} else {
-  console.log("interrupt:");
-  console.dir(pending.__interrupt__, { depth: null });
-
-  // ---------- รอบที่ 2: อนุมัติ ----------
-  const resumed = await agent.invoke(
-    new Command({ resume: { decisions: [{ type: "approve" }] } }),
-    config,
-  );
-
-  console.log("\nAI:", resumed.messages.at(-1)?.text);
-}
-
-// เก็บกวาด: ถ้ารายการตัวอย่างยังไม่ถูกลบ (เช่นโมเดลไม่ได้เรียก tool) ให้ลบทิ้ง
-await prisma.expense.deleteMany({ where: { id: seeded.id } });
-
-const remaining = await listExpenses({ limit: 5 });
-console.log(
-  "รายการที่ยังเหลือ:",
-  remaining.map((row) => `${row.id}:${row.title}`),
-);
+// ---------- ข้อ 3: เก็บกวาด ----------
+// ลบรายการตัวอย่างถ้ายังเหลือ (ใช้ deleteMany จะไม่ error ถ้าไม่มีแล้ว) แล้วพิมพ์รายการที่ยังเหลือ
+// แนวทาง: prisma.expense.deleteMany({ where: { id } }) และ listExpenses({ limit: 5 })
+// 👉 เขียนโค้ดตรงนี้

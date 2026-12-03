@@ -17,26 +17,12 @@ import {
  * - summarizeExpenses
  */
 
-const created = await addExpense({
-  title: "ข้าวผัด",
-  amountBaht: 120,
-  category: "food",
-});
-
-console.log("created:", created);
-
-const updated = await updateExpense(created.id, {
-  amountBaht: 150,
-  category: "food",
-});
-
-console.log("updated:", updated);
-
-const all = await listExpenses({ limit: 5 });
-console.log("list:", all);
-
-const summary = await summarizeExpenses();
-console.log("summary:", summary);
-
-await deleteExpense(created.id);
-console.log("deleted id:", created.id);
+// ---------- ข้อ 1: CRUD ผ่าน service ----------
+// ใช้ฟังก์ชันจาก expense.service ทำตามลำดับ แล้วพิมพ์ผลทุกขั้น:
+//   1. เพิ่ม "ข้าวผัด" 120 บาท หมวด food
+//   2. แก้ราคารายการนั้นเป็น 150 บาท
+//   3. ดึงรายการล่าสุด 5 รายการ
+//   4. สรุปยอดรวม
+//   5. ลบรายการที่เพิ่มในขั้น 1
+// แนวทาง: service รับจำนวนเงินเป็นบาท (amountBaht) แล้วแปลงเป็นสตางค์ให้เอง — ดูชื่อฟังก์ชันจาก import ด้านบน
+// 👉 เขียนโค้ดตรงนี้

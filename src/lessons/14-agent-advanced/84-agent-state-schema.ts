@@ -14,60 +14,19 @@ import { llm } from "../../configs/langchain.config.js";
  * tool อ่าน state ได้จาก runtime.state
  */
 
-const stateSchema = z.object({
-  userId: z.string().default("guest"),
-  plan: z.enum(["free", "pro"]).default("free"),
-  conversationCount: z.number().default(0),
-});
+// ---------- ข้อ 1: custom state ----------
+// state มี userId (เริ่ม "guest"), plan ("free" | "pro" เริ่ม "free"), conversationCount (เริ่ม 0)
+// แนวทาง: z.object พร้อม .default() ทุก field
+// 👉 เขียนโค้ดตรงนี้
 
-const readUserState = tool(
-  async (_input, runtime: ToolRuntime<typeof stateSchema>) => {
-    return JSON.stringify({
-      userId: runtime.state.userId,
-      plan: runtime.state.plan,
-      conversationCount: runtime.state.conversationCount,
-    });
-  },
-  {
-    name: "read_user_state",
-    description: "อ่าน custom state ของผู้ใช้",
-    schema: z.object({}),
-  },
-);
+// ---------- ข้อ 2: tool ที่อ่าน state ----------
+// สร้าง tool "read_user_state" (ไม่มี argument) ที่คืน JSON ของทั้งสาม field จาก state
+// แนวทาง: runtime: ToolRuntime<typeof stateSchema> — อ่าน runtime.state (ไม่ใช่ runtime.context)
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [readUserState],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ใช้ read_user_state เมื่อถูกถามข้อมูล state ผู้ใช้",
-  stateSchema,
-  checkpointer: new MemorySaver(),
-});
-
-const config = { configurable: { thread_id: "state-demo-1" } };
-
-// ใส่ custom state มาพร้อม invocation แรก
-const first = await agent.invoke(
-  {
-    messages: [new HumanMessage("ข้อมูล state ผู้ใช้คืออะไร")],
-    userId: "u-42",
-    plan: "pro",
-    conversationCount: 1,
-  },
-  config,
-);
-
-console.log("first:", first.messages.at(-1)?.text);
-
-// invocation ที่สองไม่ต้องส่ง custom state ซ้ำ — checkpointer จำให้
-const second = await agent.invoke(
-  { messages: [new HumanMessage("ยืนยัน state ผู้ใช้อีกครั้ง")] },
-  config,
-);
-
-console.log("\nsecond:", second.messages.at(-1)?.text);
-console.log("\nstate ที่บันทึก:", {
-  userId: second.userId,
-  plan: second.plan,
-  conversationCount: second.conversationCount,
-});
+// ---------- ข้อ 3: state ที่ persist ไปกับ thread ----------
+// สร้าง agent (tool ข้อ 2 + stateSchema + MemorySaver)
+// invoke ครั้งแรกส่ง userId "u-42", plan "pro", conversationCount 1 มาพร้อม messages
+// invoke ครั้งที่สองใน thread เดิมโดยไม่ส่ง state ซ้ำ แล้วพิมพ์คำตอบทั้งสอง + state ที่บันทึก
+// แนวทาง: option stateSchema ของ createAgent — custom state ใส่ใน object เดียวกับ messages
+// 👉 เขียนโค้ดตรงนี้

@@ -14,25 +14,12 @@ import { llm } from "../../configs/langchain.config.js";
  * - wrapToolCall → ดัก/แก้ arguments ก่อนรัน tool
  */
 
-const auditMiddleware = createMiddleware({
-  name: "audit",
-  wrapModelCall: async (request, handler) => {
-    console.log(
-      `[audit] กำลังเรียกโมเดล (messages: ${request.messages.length})`,
-    );
-    return handler(request);
-  },
-});
+// ---------- ข้อ 1: เขียน audit middleware ----------
+// สร้าง middleware ชื่อ "audit" ที่ log "[audit] กำลังเรียกโมเดล (messages: N)" ทุกครั้งก่อนเรียกโมเดล
+// แนวทาง: createMiddleware({ name, wrapModelCall: async (request, handler) => ... }) — อย่าลืมคืนผลของ handler(request)
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [],
-  systemPrompt: "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-  middleware: [auditMiddleware],
-});
-
-const result = await agent.invoke({
-  messages: [new HumanMessage("สวัสดี ตอบสั้น ๆ ว่า hello")],
-});
-
-console.log("AI:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: ใช้ middleware กับ agent ----------
+// สร้าง agent (tools: []) ที่ใส่ middleware ข้อ 1 ถาม "สวัสดี ตอบสั้น ๆ ว่า hello" แล้วพิมพ์คำตอบ
+// แนวทาง: ควรเห็นบรรทัด [audit] ก่อนคำตอบ
+// 👉 เขียนโค้ดตรงนี้

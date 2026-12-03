@@ -14,18 +14,8 @@ import { llm } from "../../configs/langchain.config.js";
  * ต้องเก็บ history แล้วส่งไปทุกครั้ง
  */
 
-const messages: BaseMessage[] = [
-  new SystemMessage("คุณเป็นครูสอนภาษาไทย ตอบสั้น ๆ"),
-  new HumanMessage("ฉันชื่อนนท์"),
-];
-
-// ---------- รอบที่ 1 ----------
-const first = await llm.invoke(messages);
-console.log("AI:", first.text);
-
-// ---------- เก็บคำตอบลง history แล้วถามต่อ ----------
-messages.push(new AIMessage(first.text));
-messages.push(new HumanMessage("ฉันชื่ออะไร"));
-
-const second = await llm.invoke(messages);
-console.log("AI:", second.text);
+// ---------- ข้อ 1: history ด้วย Message classes ----------
+// เริ่ม history ด้วย SystemMessage "คุณเป็นครูสอนภาษาไทย ตอบสั้น ๆ" + HumanMessage "ฉันชื่อนนท์"
+// เรียกโมเดลรอบแรก แล้วถามต่อว่า "ฉันชื่ออะไร" ให้โมเดลตอบชื่อถูก
+// แนวทาง: เก็บคำตอบรอบแรกกลับเป็น AIMessage ก่อน push คำถามใหม่
+// 👉 เขียนโค้ดตรงนี้

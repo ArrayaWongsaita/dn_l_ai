@@ -14,23 +14,13 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * result.structuredResponse = object ที่ validate แล้ว
  */
 
-const answerSchema = z.object({
-  expression: z.string().describe("นิพจน์ที่คำนวณ"),
-  result: z.number().describe("ผลลัพธ์"),
-  explanation: z.string().describe("คำอธิบายสั้น ๆ"),
-});
+// ---------- ข้อ 1: schema ของคำตอบสุดท้าย ----------
+// คำตอบต้องมี expression (string), result (number), explanation (string) พร้อม .describe()
+// แนวทาง: z.object({ ... })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยภาษาไทย ใช้ tool calculate เมื่อต้องคำนวณ แล้วสรุปผลเป็นภาษาไทย",
-  responseFormat: answerSchema,
-});
-
-const result = await agent.invoke({
-  messages: [new HumanMessage("ช่วยคำนวณ 123 * 45 แล้วอธิบายให้ฟังหน่อย")],
-});
-
-console.log("structuredResponse:", result.structuredResponse);
-console.log("final message:", result.messages.at(-1)?.text);
+// ---------- ข้อ 2: agent ที่คืน structured output ----------
+// สร้าง agent ที่มี calculateTool และบังคับรูปคำตอบด้วย schema ข้อ 1
+// ถาม "ช่วยคำนวณ 123 * 45 แล้วอธิบายให้ฟังหน่อย" แล้วพิมพ์ object ที่ได้ และข้อความสุดท้าย
+// แนวทาง: option responseFormat ของ createAgent — ผลอยู่ใน result.structuredResponse
+// 👉 เขียนโค้ดตรงนี้

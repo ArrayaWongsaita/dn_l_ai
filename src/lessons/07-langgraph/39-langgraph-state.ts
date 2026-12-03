@@ -10,27 +10,13 @@ import * as z from "zod";
  * default() ของ zod ใช้เป็นค่าเริ่มต้นของ channel
  */
 
-const State = new StateSchema({
-  count: z.number().default(0),
-  note: z.string().default(""),
-});
+// ---------- ข้อ 1: state ที่มีค่าเริ่มต้น ----------
+// state มี count (เริ่ม 0) และ note (เริ่ม "")
+// แนวทาง: .default(...) ของ zod ใช้เป็นค่าเริ่มต้นของ channel
+// 👉 เขียนโค้ดตรงนี้
 
-const graph = new StateGraph(State)
-  .addNode("increment", (state) => ({
-    count: state.count + 1,
-  }))
-  .addNode("addNote", (state) => ({
-    note: `นับได้ ${state.count} ครั้ง`,
-  }))
-  .addEdge(START, "increment")
-  .addEdge("increment", "addNote")
-  .addEdge("addNote", END)
-  .compile();
-
-// ไม่ส่ง count มา → ใช้ default 0
-const first = await graph.invoke({ note: "" });
-console.log("first:", first);
-
-// ส่ง count มา → เริ่มจากค่าที่ให้
-const second = await graph.invoke({ count: 10, note: "" });
-console.log("second:", second);
+// ---------- ข้อ 2: partial update ----------
+// graph: START → "increment" (count + 1) → "addNote" (note = "นับได้ N ครั้ง") → END
+// invoke 2 ครั้ง: ไม่ส่ง count (ใช้ default) และส่ง count: 10 แล้วพิมพ์เทียบกัน
+// แนวทาง: แต่ละ node คืนเฉพาะ key ที่ตัวเองเปลี่ยน LangGraph merge ให้ (last-write-wins)
+// 👉 เขียนโค้ดตรงนี้

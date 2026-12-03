@@ -15,50 +15,23 @@ const State = new StateSchema({
   steps: z.array(z.string()).default(() => []),
 });
 
-const graph = new StateGraph(State)
-  .addNode("step1", (_state, config: LangGraphRunnableConfig) => {
-    config.writer?.({
-      progress: "เริ่ม step1",
-      percent: 33,
-    });
+// ---------- ข้อ 1: ส่ง progress เองจากใน node ----------
+// graph: START → "step1" → "step2" → END แต่ละ node ส่ง { progress, percent } (33 / 66)
+// แล้วคืน steps: [ชื่อตัวเอง]
+// แนวทาง: พารามิเตอร์ที่ 2 ของ node คือ config: LangGraphRunnableConfig — ใช้ config.writer?.(...)
+// 👉 เขียนโค้ดตรงนี้
 
-    return { steps: ["step1"] };
-  })
-  .addNode("step2", (_state, config: LangGraphRunnableConfig) => {
-    config.writer?.({
-      progress: "เริ่ม step2",
-      percent: 66,
-    });
+// ---------- ข้อ 2: stream custom ----------
+// stream ด้วย {} แล้วพิมพ์ทุก chunk (ควรเห็นแค่ progress ที่ writer ส่ง)
+// แนวทาง: streamMode: "custom"
+// 👉 เขียนโค้ดตรงนี้
 
-    return { steps: ["step2"] };
-  })
-  .addEdge(START, "step1")
-  .addEdge("step1", "step2")
-  .addEdge("step2", END)
-  .compile();
+// ---------- ข้อ 3: หลาย mode พร้อมกัน ----------
+// stream ด้วย ["updates", "custom"] แล้วพิมพ์ทั้ง mode และ chunk
+// แนวทาง: เมื่อ streamMode เป็น array แต่ละ chunk เป็น [mode, chunk]
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("--- custom ---");
-for await (const chunk of await graph.stream(
-  {},
-  { streamMode: "custom" },
-)) {
-  console.log(chunk);
-}
-
-console.log("\n--- updates + custom ---");
-for await (const [mode, chunk] of await graph.stream(
-  {},
-  { streamMode: ["updates", "custom"] },
-)) {
-  console.log(mode, chunk);
-}
-
-console.log("\n--- debug (นับ event) ---");
-let events = 0;
-for await (const _chunk of await graph.stream({}, { streamMode: "debug" })) {
-  events += 1;
-}
-console.log("debug events:", events);
-
-// โหมด "tools" มีไว้ดู lifecycle ของ tool (on_tool_start/end/error)
-// ใช้เมื่อ graph มีการเรียก tool
+// ---------- ข้อ 4: debug ----------
+// stream ด้วย streamMode "debug" แล้วนับจำนวน event ทั้งหมด
+// แนวทาง: debug ให้ข้อมูลละเอียดทุกอย่างของ graph — แค่นับก็พอ
+// 👉 เขียนโค้ดตรงนี้

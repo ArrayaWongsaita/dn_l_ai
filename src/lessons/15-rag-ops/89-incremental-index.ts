@@ -44,135 +44,29 @@ function saveCache(cache: Cache) {
   fs.writeFileSync(CACHE_PATH, JSON.stringify(cache), "utf8");
 }
 
-async function embedWithCache(texts: string[]) {
-  const cache = loadCache();
-  const vectors: number[][] = new Array(texts.length);
-  const missing: Array<{ text: string; index: number }> = [];
+// ---------- ข้อ 1: embedWithCache ----------
+// เขียน async function embedWithCache(texts: string[]) ที่:
+//   - ใช้ vector จาก cache ถ้ามี (key = hashText(text))
+//   - embed เฉพาะข้อความที่ไม่มีใน cache ในครั้งเดียว แล้วเก็บลง cache + saveCache
+//   - คืน { vectors (เรียงตาม texts), embedded (จำนวนที่ embed ใหม่), cacheSize }
+// แนวทาง: เก็บ { text, index } ของตัวที่หายไว้ เพื่อเอา vector ใหม่กลับไปวางตำแหน่งเดิม
+// 👉 เขียนโค้ดตรงนี้
 
-  texts.forEach((text, index) => {
-    const cached = cache[hashText(text)];
+// ---------- ข้อ 2: indexChunks (incremental) ----------
+// เขียน async function indexChunks(db: Database.Database, chunks: VectorChunk[]) ที่:
+//   - อ่านแถวที่มีอยู่ใน vec_chunks (rowid, text, source, category)
+//   - หา chunk ที่ใหม่หรือ text/source/category เปลี่ยน และ rowid ที่ไม่มีใน chunks แล้ว
+//   - embed เฉพาะที่เปลี่ยน (ผ่าน embedWithCache) แล้วใน transaction เดียว: ลบที่หายไป + เขียนที่เปลี่ยน
+//   - คืน { written, deleted, unchanged, embedded, cacheSize }
+// แนวทาง: vec0 ไม่มี UPSERT ต้อง DELETE rowid เดิมก่อน INSERT — rowid ส่งเป็น BigInt
+// 👉 เขียนโค้ดตรงนี้
 
-    if (cached) {
-      vectors[index] = cached;
-    } else {
-      missing.push({ text, index });
-    }
-  });
-
-  if (missing.length > 0) {
-    const newVectors = await embed(missing.map((item) => item.text));
-
-    missing.forEach((item, index) => {
-      const vector = newVectors[index]!;
-      vectors[item.index] = vector;
-      cache[hashText(item.text)] = vector;
-    });
-
-    saveCache(cache);
-  }
-
-  return {
-    vectors,
-    embedded: missing.length,
-    cacheSize: Object.keys(cache).length,
-  };
-}
-
-async function indexChunks(db: Database.Database, chunks: VectorChunk[]) {
-  // สิ่งที่อยู่ใน DB ตอนนี้ (rowid → เนื้อหา + metadata)
-  const existing = new Map(
-    (
-      db.prepare("SELECT rowid, text, source, category FROM vec_chunks").all() as Array<{
-        rowid: number;
-        text: string;
-        source: string;
-        category: string;
-      }>
-    ).map((row) => [row.rowid, row]),
-  );
-
-  // หาเฉพาะ chunk ที่ใหม่ หรือเนื้อหา/metadata เปลี่ยน
-  const changed = chunks.filter((chunk) => {
-    const row = existing.get(chunk.id);
-    return (
-      !row ||
-      row.text !== chunk.text ||
-      row.source !== chunk.source ||
-      row.category !== chunk.category
-    );
-  });
-  const removedIds = [...existing.keys()].filter(
-    (rowid) => !chunks.some((chunk) => chunk.id === rowid),
-  );
-
-  // embed เฉพาะที่เปลี่ยน (และยังใช้ cache ซ้ำได้อีกชั้น)
-  const { vectors, embedded, cacheSize } = await embedWithCache(
-    changed.map((chunk) => chunk.text),
-  );
-
-  const insert = db.prepare(
-    "INSERT INTO vec_chunks(rowid, embedding, source, category, text) VALUES (?, ?, ?, ?, ?)",
-  );
-  const remove = db.prepare("DELETE FROM vec_chunks WHERE rowid = ?");
-
-  db.transaction(() => {
-    for (const rowid of removedIds) remove.run(BigInt(rowid));
-
-    // vec0 ไม่มี UPSERT → ลบแถวเดิม (ถ้ามี) แล้ว insert ใหม่
-    changed.forEach((chunk, index) => {
-      remove.run(BigInt(chunk.id));
-      insert.run(
-        BigInt(chunk.id),
-        new Float32Array(vectors[index]!),
-        chunk.source,
-        chunk.category,
-        chunk.text,
-      );
-    });
-  })();
-
-  return {
-    written: changed.length,
-    deleted: removedIds.length,
-    unchanged: chunks.length - changed.length,
-    embedded,
-    cacheSize,
-  };
-}
-
-// ---------- demo ----------
-const db = openVectorDb();
-db.exec("DELETE FROM vec_chunks");
-fs.rmSync(CACHE_PATH, { force: true });
-
-const chunks: VectorChunk[] = [
-  { id: 1, text: "ลาพักร้อน 10 วันต่อปี", source: "hr", category: "leave", vector: [] },
-  { id: 2, text: "ลาป่วยต้องแจ้งหัวหน้า", source: "hr", category: "leave", vector: [] },
-  { id: 3, text: "WFH ได้ 2 วันต่อสัปดาห์", source: "hr", category: "wfh", vector: [] },
-];
-
-console.log("1) initial index:", await indexChunks(db, chunks));
-
-chunks.push({
-  id: 4,
-  text: "เบิกค่าเดินทางภายใน 30 วัน",
-  source: "finance",
-  category: "expense",
-  vector: [],
-});
-console.log("2) add chunk 4:", await indexChunks(db, chunks));
-
-const sickLeave = chunks.find((chunk) => chunk.id === 2)!;
-sickLeave.text = "ลาป่วยได้ 30 วันต่อปี และต้องแนบใบรับรองแพทย์";
-console.log("3) update chunk 2:", await indexChunks(db, chunks));
-
-chunks.splice(chunks.findIndex((chunk) => chunk.id === 3), 1);
-console.log("4) delete chunk 3:", await indexChunks(db, chunks));
-
-const rows = searchChunks(db, (await embed(["ลาป่วยได้กี่วัน"]))[0]!, 3);
-console.log("\nsearch 'ลาป่วยได้กี่วัน' (chunk 2 ถูก update):");
-for (const row of rows) {
-  console.log("-", row.text);
-}
-
-db.close();
+// ---------- ข้อ 3: ทดลอง 4 สถานการณ์ ----------
+// เปิด DB ล้าง vec_chunks และลบไฟล์ cache ก่อน แล้วเรียก indexChunks พร้อมพิมพ์ผลหลังแต่ละขั้น:
+//   1. index ครั้งแรก 3 chunks (ลาพักร้อน / ลาป่วย / WFH) — vector ใส่ [] ไว้ก่อน
+//   2. เพิ่ม chunk 4 (เบิกค่าเดินทาง)            → ควร written 1, embedded 1
+//   3. แก้ข้อความ chunk 2                          → ควร written 1
+//   4. ลบ chunk 3                                  → ควร deleted 1, embedded 0
+// สุดท้ายค้น "ลาป่วยได้กี่วัน" 3 อันดับ (ต้องเห็นข้อความใหม่ของ chunk 2) แล้วปิด DB
+// แนวทาง: openVectorDb(), fs.rmSync(CACHE_PATH, { force: true }), searchChunks(db, vector, k)
+// 👉 เขียนโค้ดตรงนี้

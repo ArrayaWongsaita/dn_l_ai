@@ -17,32 +17,13 @@ const contextSchema = z.object({
 
 type Context = z.infer<typeof contextSchema>;
 
-const languagePrompt = dynamicSystemPromptMiddleware<Context>(
-  (_state, runtime) => {
-    if (runtime.context.language === "en") {
-      return "You are a helpful assistant. Answer in English, one sentence only.";
-    }
+// ---------- ข้อ 1: prompt ที่เปลี่ยนตาม context ----------
+// ถ้า context.language เป็น "en" ให้ system prompt สั่งตอบภาษาอังกฤษ 1 ประโยค ไม่งั้นตอบภาษาไทยสั้น ๆ 1 ประโยค
+// แนวทาง: dynamicSystemPromptMiddleware<Context>((state, runtime) => string) — อ่าน runtime.context
+// 👉 เขียนโค้ดตรงนี้
 
-    return "คุณเป็นผู้ช่วยภาษาไทย ตอบเป็นภาษาไทยสั้น ๆ หนึ่งประโยค";
-  },
-);
-
-const agent = createAgent({
-  model: llm,
-  tools: [],
-  contextSchema,
-  middleware: [languagePrompt],
-});
-
-const thai = await agent.invoke(
-  { messages: [new HumanMessage("สวัสดี ช่วยแนะนำตัวหน่อย")] },
-  { context: { language: "th" } },
-);
-
-const english = await agent.invoke(
-  { messages: [new HumanMessage("Hello, introduce yourself")] },
-  { context: { language: "en" } },
-);
-
-console.log("TH:", thai.messages.at(-1)?.text);
-console.log("EN:", english.messages.at(-1)?.text);
+// ---------- ข้อ 2: agent เดียว ภาษาต่างกันตาม context ----------
+// สร้าง agent (tools: [], มี contextSchema + middleware ข้อ 1) แล้ว invoke 2 ครั้ง
+// ด้วย context { language: "th" } และ { language: "en" } พิมพ์คำตอบเทียบกัน
+// แนวทาง: ส่ง { context } เป็น argument ที่ 2 ของ invoke
+// 👉 เขียนโค้ดตรงนี้

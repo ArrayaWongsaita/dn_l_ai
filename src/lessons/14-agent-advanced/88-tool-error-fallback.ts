@@ -27,50 +27,19 @@ const brokenTool = tool(
   },
 );
 
-const errorMiddleware = toolErrorMiddleware({
-  onError: (error, request) => {
-    // log รายละเอียดจริงไว้ฝั่ง server
-    console.error(`[tool-error] ${request.toolCall.name}:`, error);
+// ---------- ข้อ 1: toolErrorMiddleware ----------
+// log error จริงฝั่ง server ด้วย console.error แต่ส่งให้โมเดลแค่ข้อความกลาง ๆ
+// ว่า tool <ชื่อ> ใช้งานไม่ได้ชั่วคราว (ไม่ส่ง error message ดิบ เพราะอาจมีข้อมูลภายใน)
+// แนวทาง: toolErrorMiddleware({ onError: (error, request) => string }) — ชื่อ tool อยู่ใน request.toolCall.name
+// 👉 เขียนโค้ดตรงนี้
 
-    // ส่งให้โมเดลเฉพาะ "ชนิด" ของปัญหา ไม่ส่ง error message ดิบ
-    // (อาจมี path / host / ข้อมูลภายในที่ไม่ควรหลุดไปถึงผู้ใช้)
-    return `tool ${request.toolCall.name} ใช้งานไม่ได้ชั่วคราว กรุณาลองใหม่ภายหลัง`;
-  },
-});
+// ---------- ข้อ 2: run ไม่พังเมื่อ tool ล่ม ----------
+// สร้าง agent (brokenTool + middleware ข้อ 1) ขอ "ช่วยค้นหา hello ให้หน่อย" แล้วพิมพ์คำตอบ
+// แนวทาง: โมเดลได้ error ToolMessage แล้วตอบผู้ใช้เองได้
+// 👉 เขียนโค้ดตรงนี้
 
-const toolAgent = createAgent({
-  model: llm,
-  tools: [brokenTool],
-  systemPrompt: "ใช้ broken_lookup เมื่อถูกขอให้ค้นหา",
-  middleware: [errorMiddleware],
-});
-
-const toolResult = await toolAgent.invoke({
-  messages: [new HumanMessage("ช่วยค้นหา hello ให้หน่อย")],
-});
-
-console.log("tool error flow:");
-console.log(toolResult.messages.at(-1)?.text);
-
-// ---------- model fallback ----------
-const brokenModel = createLlm({ model: "definitely-not-a-real-model" });
-
-const fallbackMiddleware = modelFallbackMiddleware(llm);
-
-const fallbackAgent = createAgent({
-  model: brokenModel,
-  tools: [],
-  systemPrompt: "ตอบสั้น ๆ",
-  middleware: [fallbackMiddleware],
-});
-
-try {
-  const fallbackResult = await fallbackAgent.invoke({
-    messages: [new HumanMessage("สวัสดี ตอบสั้น ๆ")],
-  });
-
-  console.log("\nfallback result:", fallbackResult.messages.at(-1)?.text);
-} catch (error) {
-  console.log("\nfallback error:", error instanceof Error ? error.message : error);
-  console.log("หมายเหตุ: fallback ต้องมี provider/model สำรองที่ใช้ได้จริง");
-}
+// ---------- ข้อ 3: model fallback ----------
+// สร้างโมเดลหลักที่ใช้ไม่ได้ (model: "definitely-not-a-real-model") และให้ fallback ไปที่ llm
+// invoke "สวัสดี ตอบสั้น ๆ" พิมพ์ผล ถ้ายัง error ให้พิมพ์ข้อความ error (fallback ต้องมีโมเดลสำรองที่ใช้ได้จริง)
+// แนวทาง: createLlm({ model }) และ modelFallbackMiddleware(llm)
+// 👉 เขียนโค้ดตรงนี้

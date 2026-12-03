@@ -15,26 +15,17 @@ import { prisma } from "../../configs/prisma.config.js";
  *   src/configs/prisma.config.ts → PrismaClient + better-sqlite3 adapter
  */
 
-// ---------- 1) เขียนข้อมูลจริงลง SQLite ----------
-const created = await prisma.expense.create({
-  data: {
-    title: "กาแฟทดสอบ",
-    amountSatang: 6500, // 65.00 บาท
-    category: "food",
-  },
-});
+// ---------- ข้อ 1: เขียนข้อมูลจริงลง SQLite ----------
+// สร้าง expense { title: "กาแฟทดสอบ", amountSatang: 6500 (= 65.00 บาท), category: "food" } แล้วพิมพ์ผล
+// แนวทาง: prisma.expense.create({ data })
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("created:", created);
+// ---------- ข้อ 2: อ่านกลับมา ----------
+// อ่าน 5 รายการล่าสุด (id มากไปน้อย) แล้วพิมพ์ พร้อมจำนวนรายการทั้งหมด
+// แนวทาง: findMany({ orderBy, take }) และ count()
+// 👉 เขียนโค้ดตรงนี้
 
-// ---------- 2) อ่านกลับมา ----------
-const rows = await prisma.expense.findMany({
-  orderBy: { id: "desc" },
-  take: 5,
-});
-
-console.log("\nrows:", rows);
-console.log("จำนวนทั้งหมด:", await prisma.expense.count());
-
-// ---------- 3) ลบข้อมูลทดสอบ ----------
-await prisma.expense.delete({ where: { id: created.id } });
-console.log("\nลบข้อมูลทดสอบแล้ว");
+// ---------- ข้อ 3: ลบข้อมูลทดสอบ ----------
+// ลบรายการที่สร้างในข้อ 1 ทิ้ง ไม่ให้ DB รก
+// แนวทาง: delete({ where: { id } })
+// 👉 เขียนโค้ดตรงนี้

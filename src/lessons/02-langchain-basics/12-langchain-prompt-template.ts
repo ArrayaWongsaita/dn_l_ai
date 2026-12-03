@@ -11,25 +11,17 @@ import { llm } from "../../configs/langchain.config.js";
  * ข้อดี: เปลี่ยน role/topic ได้โดยไม่ต้องเขียน message ใหม่
  */
 
-const prompt = ChatPromptTemplate.fromMessages([
-  ["system", "คุณเป็น {role} ตอบสั้น ๆ"],
-  ["human", "อธิบาย {topic} ให้เข้าใจง่าย ๆ"],
-]);
+// ---------- ข้อ 1: สร้าง template ----------
+// template มี system "คุณเป็น {role} ตอบสั้น ๆ" และ human "อธิบาย {topic} ให้เข้าใจง่าย ๆ"
+// แนวทาง: ChatPromptTemplate.fromMessages([[role, text], ...])
+// 👉 เขียนโค้ดตรงนี้
 
-// ---------- 1) ดูข้อความจริงที่ template สร้าง ----------
-const messages = await prompt.formatMessages({
-  role: "ครูประถม",
-  topic: "แรงโน้มถ่วง",
-});
+// ---------- ข้อ 2: ดูข้อความจริงที่ template สร้าง ----------
+// เติม role = "ครูประถม", topic = "แรงโน้มถ่วง" แล้วพิมพ์ message ที่ได้
+// แนวทาง: prompt.formatMessages({...})
+// 👉 เขียนโค้ดตรงนี้
 
-console.dir(messages, { depth: null });
-
-// ---------- 2) ต่อ template เข้ากับโมเดลเป็น chain ----------
-const chain = prompt.pipe(llm);
-
-const response = await chain.invoke({
-  role: "ครูประถม",
-  topic: "แรงโน้มถ่วง",
-});
-
-console.log("\nAI:", response.text);
+// ---------- ข้อ 3: ต่อ template เข้ากับโมเดลเป็น chain ----------
+// invoke chain ด้วยตัวแปรชุดเดิม แล้วพิมพ์คำตอบ
+// แนวทาง: prompt.pipe(llm)
+// 👉 เขียนโค้ดตรงนี้

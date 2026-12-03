@@ -21,13 +21,8 @@ const document = `
 พนักงานสามารถทำงานจากบ้านได้ 2 วันต่อสัปดาห์ โดยแจ้งหัวหน้าล่วงหน้า
 `.trim();
 
-const chunks = chunkText(document, "employee-handbook.md");
-
-console.log("จำนวน chunks:", chunks.length);
-
-for (const chunk of chunks) {
-  console.log(`\n[${chunk.id}] source=${chunk.source}`);
-  console.log(chunk.text);
-}
-
-// chunk เหล่านี้คือสิ่งที่จะถูก embed และเก็บใน vector store
+// ---------- ข้อ 1: แบ่ง chunk ----------
+// แบ่ง document เป็น chunks โดยระบุ source "employee-handbook.md"
+// พิมพ์จำนวน chunks แล้วพิมพ์ id, source และข้อความของแต่ละ chunk
+// แนวทาง: chunkText(text, source) จาก chunking.service — สังเกต overlap ตรงรอยต่อ
+// 👉 เขียนโค้ดตรงนี้

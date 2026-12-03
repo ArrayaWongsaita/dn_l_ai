@@ -19,57 +19,18 @@ const metrics = {
   totalLatencyMs: 0,
 };
 
-async function loggedInvoke(message: string) {
-  const startedAt = performance.now();
-  const response = await llm.invoke([new HumanMessage(message)]);
-  const latencyMs = Math.round(performance.now() - startedAt);
-  const usage = response.usage_metadata;
+// ---------- ข้อ 1: loggedInvoke ----------
+// เขียน async function loggedInvoke(message: string) ที่เรียกโมเดล แล้ว:
+//   - จับเวลา latency (ms)
+//   - สะสมค่าใน metrics (calls, input/output tokens, latency)
+//   - พิมพ์ structured log เป็น JSON: trace_id, timestamp, event "llm_call", model, latency_ms,
+//     input/output/total tokens (ไม่มีให้เป็น null), prompt_preview (60 ตัวแรก)
+//   - คืน response
+// แนวทาง: performance.now() ก่อน/หลัง invoke — token อยู่ใน response.usage_metadata
+// 👉 เขียนโค้ดตรงนี้
 
-  metrics.calls += 1;
-  metrics.inputTokens += usage?.input_tokens ?? 0;
-  metrics.outputTokens += usage?.output_tokens ?? 0;
-  metrics.totalLatencyMs += latencyMs;
-
-  console.log(
-    JSON.stringify(
-      {
-        trace_id: traceId,
-        timestamp: new Date().toISOString(),
-        event: "llm_call",
-        model: env.LLM_MODEL,
-        latency_ms: latencyMs,
-        input_tokens: usage?.input_tokens ?? null,
-        output_tokens: usage?.output_tokens ?? null,
-        total_tokens: usage?.total_tokens ?? null,
-        prompt_preview: message.slice(0, 60),
-      },
-      null,
-      2,
-    ),
-  );
-
-  return response;
-}
-
-const first = await loggedInvoke("อธิบาย observability สั้น ๆ");
-const second = await loggedInvoke("อธิบาย metrics สั้น ๆ");
-
-console.log("\nAI 1:", first.text);
-console.log("AI 2:", second.text);
-
-console.log(
-  "\nmetrics:",
-  JSON.stringify(
-    {
-      trace_id: traceId,
-      calls: metrics.calls,
-      input_tokens: metrics.inputTokens,
-      output_tokens: metrics.outputTokens,
-      avg_latency_ms: Math.round(metrics.totalLatencyMs / metrics.calls),
-    },
-    null,
-    2,
-  ),
-);
-
-// production: ส่ง log ไป tracing provider (LangSmith/OTel) หรือคำนวณ cost
+// ---------- ข้อ 2: เรียก 2 ครั้งแล้วสรุป metrics ----------
+// เรียก loggedInvoke 2 คำถาม พิมพ์คำตอบทั้งสอง แล้วพิมพ์ metrics เป็น JSON:
+// trace_id, calls, input_tokens, output_tokens, avg_latency_ms
+// แนวทาง: avg = totalLatencyMs / calls (ปัดเป็นจำนวนเต็ม)
+// 👉 เขียนโค้ดตรงนี้

@@ -20,35 +20,13 @@ const agent = createAgent({
     "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ และใช้ tool calculate เมื่อต้องคำนวณ",
 });
 
-console.log("--- stream messages ---");
+// ---------- ข้อ 1: stream messages ----------
+// stream คำถาม "ช่วยเล่าเรื่องตลกสั้น ๆ แล้วบอกว่า 12 * 12 เป็นเท่าไร"
+// พิมพ์เฉพาะ token จาก node ของโมเดล (ไม่รวม tool result) ต่อกันแบบไม่ขึ้นบรรทัดใหม่
+// แนวทาง: streamMode: "messages" ได้ [chunk, metadata] — node ของโมเดลชื่อ "model_request" (metadata.langgraph_node)
+// 👉 เขียนโค้ดตรงนี้
 
-const stream = await agent.stream(
-  {
-    messages: [new HumanMessage("ช่วยเล่าเรื่องตลกสั้น ๆ แล้วบอกว่า 12 * 12 เป็นเท่าไร")],
-  },
-  { streamMode: "messages" },
-);
-
-for await (const [chunk, metadata] of stream) {
-  // chunk ที่เป็น tool call ไม่มี text → ถูกข้ามตรงนี้ด้วย
-  if (!chunk.text) continue;
-
-  // แสดงเฉพาะ token จาก node ของโมเดล (ไม่รวม tool result จาก node "tools")
-  // createAgent ใน langchain 1.x ตั้งชื่อ node ของโมเดลว่า "model_request"
-  if (metadata.langgraph_node === "model_request") {
-    process.stdout.write(chunk.text);
-  }
-}
-
-console.log("\n\n--- stream updates ---");
-
-const updates = await agent.stream(
-  {
-    messages: [new HumanMessage("2 + 2 เท่ากับเท่าไร")],
-  },
-  { streamMode: "updates" },
-);
-
-for await (const update of updates) {
-  console.log("update:", Object.keys(update));
-}
+// ---------- ข้อ 2: stream updates ----------
+// stream คำถาม "2 + 2 เท่ากับเท่าไร" แล้วพิมพ์ชื่อ node ของแต่ละ update
+// แนวทาง: streamMode: "updates" ได้ object ที่ key คือชื่อ node
+// 👉 เขียนโค้ดตรงนี้

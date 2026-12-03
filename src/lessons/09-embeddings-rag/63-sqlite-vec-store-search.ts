@@ -32,49 +32,12 @@ db.exec(`
   );
 `);
 
-const vectors = await embed(docs);
+// ---------- ข้อ 1: embed แล้ว insert ----------
+// embed docs ทั้งหมด แล้ว insert ลง vec_chunks ใน transaction เดียว (source "demo", category "general")
+// แนวทาง: rowid ต้องส่งเป็น BigInt และ embedding เป็น new Float32Array(vector)
+// 👉 เขียนโค้ดตรงนี้
 
-const insert = db.prepare(
-  "INSERT INTO vec_chunks(rowid, embedding, source, category, text) VALUES (?, ?, ?, ?, ?)",
-);
-
-const insertAll = db.transaction(() => {
-  docs.forEach((text, index) => {
-    insert.run(
-      BigInt(index + 1),
-      new Float32Array(vectors[index]!),
-      "demo",
-      "general",
-      text,
-    );
-  });
-});
-
-insertAll();
-console.log("inserted:", docs.length);
-
-const question = "ชอบอาหารอะไร";
-const [queryVector] = await embed([question]);
-
-const rows = db
-  .prepare(
-    `
-    SELECT rowid, text, distance
-    FROM vec_chunks
-    WHERE embedding MATCH ?
-      AND k = 3
-    ORDER BY distance
-  `,
-  )
-  .all(new Float32Array(queryVector!)) as Array<{
-  rowid: number;
-  text: string;
-  distance: number;
-}>;
-
-console.log("\nquery:", question);
-for (const row of rows) {
-  console.log(row.distance.toFixed(4), row.text);
-}
-
-db.close();
+// ---------- ข้อ 2: KNN search ----------
+// embed คำถาม "ชอบอาหารอะไร" แล้วหา 3 รายการที่ใกล้ที่สุด พิมพ์ distance + text แล้วปิด DB
+// แนวทาง: WHERE embedding MATCH ? AND k = 3 ORDER BY distance
+// 👉 เขียนโค้ดตรงนี้

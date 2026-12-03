@@ -15,40 +15,17 @@ import { demoChunks, buildDemoIndex, searchDemo } from "../../services/rag-demo.
 
 const question = "WFH ได้กี่วัน";
 
-const db = await buildDemoIndex();
-const vectorMatches = await searchDemo(db, question, 5);
+// ---------- ข้อ 1: vector ranking ----------
+// สร้าง demo index แล้วค้น 5 อันดับด้วย vector พิมพ์อันดับ, rowid, text 60 ตัวแรก
+// แนวทาง: buildDemoIndex() และ searchDemo(db, question, k)
+// 👉 เขียนโค้ดตรงนี้
 
-const keywordMatches = demoChunks
-  .map((chunk) => ({
-    id: chunk.id,
-    text: chunk.text,
-    score: keywordScore(question, chunk.text),
-  }))
-  // chunk ที่ไม่ match เลยไม่ควรได้คะแนนอันดับใน RRF
-  .filter((match) => match.score > 0)
-  .sort((a, b) => b.score - a.score)
-  .slice(0, 5);
+// ---------- ข้อ 2: keyword ranking ----------
+// ให้คะแนน keyword ทุก chunk ใน demoChunks (ตัดตัวที่ได้ 0) เก็บ 5 อันดับพร้อม id แล้วพิมพ์
+// แนวทาง: map เป็น { id, text, score } → filter → sort → slice
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("vector ranking:");
-vectorMatches.forEach((match, index) => {
-  console.log(`${index + 1}. [${match.rowid}] ${match.text.slice(0, 60)}`);
-});
-
-console.log("\nkeyword ranking:");
-keywordMatches.forEach((match, index) => {
-  console.log(`${index + 1}. [${match.id}] score=${match.score.toFixed(2)} ${match.text.slice(0, 60)}`);
-});
-
-// รวมด้วย id ของ chunk (vector ใช้ rowid, keyword ใช้ id — ค่าเดียวกัน)
-const top = rrf([
-  vectorMatches.map((match) => match.rowid),
-  keywordMatches.map((match) => match.id),
-]).slice(0, 3);
-
-console.log("\nRRF fused:");
-for (const [id, score] of top) {
-  const chunk = demoChunks.find((item) => item.id === id);
-  console.log(`${score.toFixed(4)} [${id}] ${chunk?.text.slice(0, 60)}`);
-}
-
-db.close();
+// ---------- ข้อ 3: รวมด้วย RRF ----------
+// รวมสอง ranking ด้วย id ของ chunk แล้วพิมพ์ 3 อันดับแรก (score, id, text) จากนั้นปิด DB
+// แนวทาง: vector ใช้ rowid, keyword ใช้ id (ค่าเดียวกัน) — rrf([ids1, ids2]) คืน [id, score][]
+// 👉 เขียนโค้ดตรงนี้

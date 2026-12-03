@@ -15,33 +15,17 @@ import { summarizeExpensesTool } from "../../tools/expense.tool.js";
  * - ตรวจ input ที่ผิดด้วย zod ก่อนถึง DB
  */
 
-// ---------- 1) validation ด้วย zod ----------
-const invalid = expenseInputSchema.safeParse({
-  title: "",
-  amountBaht: -5,
-});
+// ---------- ข้อ 1: validation ด้วย zod ----------
+// ตรวจ input ที่ผิด { title: "", amountBaht: -5 } ก่อนถึง DB แล้วพิมพ์ว่าผ่านไหม + ข้อความของทุกปัญหา
+// แนวทาง: expenseInputSchema.safeParse(...) — ปัญหาอยู่ใน error.issues
+// 👉 เขียนโค้ดตรงนี้
 
-console.log("invalid input →", invalid.success);
-if (!invalid.success) {
-  console.log(
-    "problems:",
-    invalid.error.issues.map((issue) => issue.message),
-  );
-}
+// ---------- ข้อ 2: สรุปจาก service ตรง ๆ ----------
+// พิมพ์ผลของ summarizeExpenses() ดิบ ๆ
+// แนวทาง: ฟังก์ชันนี้ใช้ Prisma groupBy อยู่ข้างใน
+// 👉 เขียนโค้ดตรงนี้
 
-// ---------- 2) สรุปจาก service ตรง ๆ ----------
-console.log("\nsummary (raw):", await summarizeExpenses());
-
-// ---------- 3) ให้ agent เรียก tool และตอบเป็นภาษาไทย ----------
-const agent = createAgent({
-  model: llm,
-  tools: [summarizeExpensesTool],
-  systemPrompt:
-    "คุณเป็นผู้ช่วยสรุปรายจ่ายภาษาไทย ใช้ summarize_expenses เมื่อถูกถามยอดรวม",
-});
-
-const result = await agent.invoke({
-  messages: [new HumanMessage("สรุปรายจ่ายทั้งหมดแยกตามหมวดหมู่ให้หน่อย")],
-});
-
-console.log("\nAI:", result.messages.at(-1)?.text);
+// ---------- ข้อ 3: ให้ agent ตอบเป็นภาษาไทย ----------
+// สร้าง agent ที่มีแค่ summarizeExpensesTool แล้วถาม "สรุปรายจ่ายทั้งหมดแยกตามหมวดหมู่ให้หน่อย"
+// แนวทาง: systemPrompt บอกให้ใช้ summarize_expenses เมื่อถูกถามยอดรวม
+// 👉 เขียนโค้ดตรงนี้

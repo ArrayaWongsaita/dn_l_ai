@@ -18,34 +18,14 @@ import * as z from "zod";
  * - ReducedValue   → reducer ที่เรากำหนดเอง
  */
 
-const State = new StateSchema({
-  messages: MessagesValue,
-  tags: new ReducedValue(z.array(z.string()).default(() => []), {
-    inputSchema: z.string(),
-    reducer: (left, right) => left.concat(right),
-  }),
-});
+// ---------- ข้อ 1: state ที่มี reducer ----------
+// messages ใช้ reducer สำหรับ message list
+// tags สะสมเป็น array ของ string — แต่ละ node ส่ง string มาตัวเดียว แล้วต่อท้ายของเดิม
+// แนวทาง: MessagesValue และ new ReducedValue(schema, { inputSchema, reducer })
+// 👉 เขียนโค้ดตรงนี้
 
-const graph = new StateGraph(State)
-  .addNode("first", () => ({
-    tags: "first",
-    messages: [{ role: "ai" as const, content: "จาก first" }],
-  }))
-  .addNode("second", () => ({
-    tags: "second",
-    messages: [{ role: "ai" as const, content: "จาก second" }],
-  }))
-  .addEdge(START, "first")
-  .addEdge("first", "second")
-  .addEdge("second", END)
-  .compile();
-
-const result = await graph.invoke({
-  messages: [{ role: "user", content: "hello" }],
-});
-
-console.log("tags:", result.tags);
-console.log("messages:", result.messages.length);
-
-// ถ้าใช้ z.string() ธรรมดา tags จะเหลือแค่ "second"
-// reducer ทำให้ได้ ["first", "second"]
+// ---------- ข้อ 2: สอง node เขียน key เดียวกัน ----------
+// graph: START → "first" → "second" → END แต่ละ node ส่ง tags (ชื่อตัวเอง) + ai message 1 ข้อความ
+// invoke ด้วย user message "hello" แล้วพิมพ์ tags (ต้องได้ ["first", "second"]) และจำนวน messages (3)
+// แนวทาง: message ใช้รูป { role: "ai" as const, content }
+// 👉 เขียนโค้ดตรงนี้

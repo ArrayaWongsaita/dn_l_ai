@@ -13,14 +13,7 @@ import { llm } from "../../configs/langchain.config.js";
  * - อ่าน content กับ usage กลับมา
  */
 
-const response = await llm.invoke([
-  new HumanMessage("สวัสดี แนะนำตัวสั้น ๆ 1 ประโยค"),
-]);
-
-console.log("content:", response.content);
-console.log("usage:", response.usage_metadata);
-
-// สังเกตว่า response เป็น AIMessage ไม่ใช่ JSON ดิบ
-// - response.content        → ข้อความตอบ
-// - response.usage_metadata → input/output/total tokens
-// - response.tool_calls     → tool ที่โมเดลอยากเรียก (ยังไม่ใช้ใน lesson นี้)
+// ---------- ข้อ 1: เรียกโมเดลด้วย llm.invoke() ----------
+// ส่ง HumanMessage "สวัสดี แนะนำตัวสั้น ๆ 1 ประโยค" แล้วพิมพ์ content และ usage ของคำตอบ
+// แนวทาง: response เป็น AIMessage ไม่ใช่ JSON ดิบ — ดู response.content กับ response.usage_metadata
+// 👉 เขียนโค้ดตรงนี้

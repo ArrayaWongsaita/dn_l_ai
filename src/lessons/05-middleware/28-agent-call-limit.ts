@@ -17,25 +17,13 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * แต่ไม่มีโควตาสำหรับเรียกโมเดลรอบสองเพื่อสรุปคำตอบ
  */
 
-const limitMiddleware = modelCallLimitMiddleware({
-  runLimit: 1,
-  exitBehavior: "end",
-});
+// ---------- ข้อ 1: จำกัด model call ----------
+// ตั้ง runLimit = 1 และให้หยุดอย่างสุภาพ (ไม่ throw)
+// แนวทาง: modelCallLimitMiddleware({ runLimit, exitBehavior })
+// 👉 เขียนโค้ดตรงนี้
 
-const agent = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt: "ใช้ tool calculate เมื่อต้องคำนวณเลข",
-  middleware: [limitMiddleware],
-});
-
-const result = await agent.invoke({
-  messages: [new HumanMessage("123 * 45 เท่ากับเท่าไร")],
-});
-
-console.log("messages:");
-for (const message of result.messages) {
-  console.log(`- ${message.type}: ${String(message.text).slice(0, 80)}`);
-}
-
-console.log("\nหมายเหตุ: ไม่มีคำตอบสุดท้าย เพราะโควตา model call หมดก่อน");
+// ---------- ข้อ 2: ดูว่า agent หยุดตรงไหน ----------
+// สร้าง agent (calculateTool + middleware ข้อ 1) ถาม "123 * 45 เท่ากับเท่าไร"
+// พิมพ์ทุก message (type + text 80 ตัวแรก) — ควรไม่มีคำตอบสุดท้าย เพราะโควตาหมดก่อน
+// แนวทาง: รอบแรกโมเดลขอเรียก tool ได้ แต่ไม่เหลือโควตาเรียกรอบสองเพื่อสรุป
+// 👉 เขียนโค้ดตรงนี้

@@ -15,15 +15,8 @@ import { createLlm } from "../../configs/langchain.config.js";
 
 const prompt = "ตั้งชื่อร้านกาแฟในเชียงใหม่ 3 ชื่อ สั้น ๆ ไม่ต้องอธิบาย";
 
-// ลองคำถามเดียวกันที่อุณหภูมิต่างกัน แล้วเทียบผล
-for (const temperature of [0, 1.5]) {
-  const model = createLlm({ temperature });
-  const response = await model.invoke(prompt);
-
-  console.log(`\n--- temperature ${temperature} ---`);
-  console.log(response.content);
-}
-
-// ลองรันซ้ำหลายครั้งจะเห็นชัดขึ้น:
-// - temperature 0    → ชื่อมักซ้ำเดิมหรือใกล้เคียง
-// - temperature 1.5  → ชื่อหลากหลายขึ้น
+// ---------- ข้อ 1: เทียบผลที่ temperature ต่างกัน ----------
+// ถาม prompt เดียวกันที่ temperature 0 และ 1.5 แล้วพิมพ์คำตอบของแต่ละค่า
+// ลองรันซ้ำหลายครั้ง: temperature 0 มักได้ชื่อซ้ำเดิม, 1.5 ได้ชื่อหลากหลายขึ้น
+// แนวทาง: createLlm({ temperature }) สร้างโมเดลใหม่ตามค่าที่ส่ง
+// 👉 เขียนโค้ดตรงนี้

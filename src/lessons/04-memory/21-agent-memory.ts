@@ -15,27 +15,13 @@ import { calculateTool } from "../../tools/calculator.langchain.js";
  * - ปิดโปรเซสแล้วหาย (บท 23-24 จะใช้ Postgres)
  */
 
-const agent = createAgent({
-  model: llm,
-  tools: [calculateTool],
-  systemPrompt: "คุณเป็นผู้ช่วยภาษาไทย ตอบสั้น ๆ",
-  checkpointer: new MemorySaver(),
-});
+// ---------- ข้อ 1: agent ที่มี memory ----------
+// สร้าง agent (llm + calculateTool) ที่ใส่ checkpointer เก็บใน RAM
+// แนวทาง: option checkpointer ของ createAgent + new MemorySaver()
+// 👉 เขียนโค้ดตรงนี้
 
-// thread_id = กุญแจของบทสนทนา ใช้ค่าเดิมเพื่อคุยต่อ
-const config = { configurable: { thread_id: "memory-demo-1" } };
-
-const first = await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่อนนท์ จำชื่อนี้ไว้นะ")] },
-  config,
-);
-console.log("AI:", first.messages.at(-1)?.text);
-
-// ไม่ได้ส่ง history มาเอง — checkpointer โหลดให้
-const second = await agent.invoke(
-  { messages: [new HumanMessage("ฉันชื่ออะไร")] },
-  config,
-);
-console.log("AI:", second.messages.at(-1)?.text);
-
-console.log("\nmessages ใน thread นี้:", second.messages.length);
+// ---------- ข้อ 2: คุยต่อใน thread เดิม ----------
+// invoke 2 ครั้งด้วย thread_id เดียวกัน: "ฉันชื่อนนท์ จำชื่อนี้ไว้นะ" แล้ว "ฉันชื่ออะไร"
+// ครั้งที่ 2 ห้ามส่ง history เอง — agent ต้องตอบชื่อถูก แล้วพิมพ์จำนวน messages ใน thread
+// แนวทาง: ส่ง config { configurable: { thread_id } } เป็น argument ที่ 2 ของ invoke
+// 👉 เขียนโค้ดตรงนี้

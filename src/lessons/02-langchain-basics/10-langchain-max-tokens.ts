@@ -12,15 +12,8 @@ import { createLlm } from "../../configs/langchain.config.js";
 
 const prompt = "เขียนเรื่องสั้นเกี่ยวกับทะเล 1 ย่อหน้า";
 
-for (const maxTokens of [100, 2000]) {
-  const response = await createLlm({ maxTokens }).invoke(prompt);
-
-  console.log(`\n--- maxTokens ${maxTokens} ---`);
-  console.log("content:", response.text || "(ว่าง)");
-  console.log("finish_reason:", response.response_metadata.finish_reason);
-  console.log("usage:", response.usage_metadata);
-}
-
-// สังเกต:
-// - maxTokens 100  → reasoning กิน token ไปเกือบหมด → content ว่างหรือถูกตัดกลางคำ
-// - maxTokens 2000 → คิดเสร็จแล้วยังเหลือ token ให้ตอบ → finish_reason = "stop"
+// ---------- ข้อ 1: เทียบ maxTokens 100 กับ 2000 ----------
+// ถาม prompt เดียวกันทั้ง 2 ค่า แล้วพิมพ์ content (ถ้าว่างให้พิมพ์ "(ว่าง)"), finish_reason และ usage
+// สังเกตว่า maxTokens 100 อาจได้ content ว่าง/ถูกตัด และ finish_reason = "length"
+// แนวทาง: finish_reason อยู่ใน response.response_metadata
+// 👉 เขียนโค้ดตรงนี้
