@@ -14,6 +14,10 @@ import {
  * Expense tools สำหรับให้ AI เรียก
  *
  * ทุก tool คืน object ที่อ่านง่าย (amountBaht) ไม่ใช่สตางค์ดิบ
+ *
+ * tool ที่คืน array ต้อง JSON.stringify เอง: ถ้าคืน [] เปล่า ๆ LangChain จะตีเป็น
+ * content blocks (every() บน array ว่างเป็น true) แล้วส่ง tool message
+ * `content: []` ซึ่งทำให้ gateway บางตัวตอบ 400
  */
 
 function formatExpense(row: Expense) {
@@ -37,7 +41,7 @@ export const addExpenseTool = tool(
 
 export const listExpensesTool = tool(
   async (input) =>
-    (await listExpenses(input)).map(formatExpense),
+    JSON.stringify((await listExpenses(input)).map(formatExpense)),
   {
     name: "list_expenses",
     description: "ดูรายการรายจ่ายล่าสุด",
@@ -74,7 +78,7 @@ export const deleteExpenseTool = tool(
 );
 
 export const summarizeExpensesTool = tool(
-  async () => summarizeExpenses(),
+  async () => JSON.stringify(await summarizeExpenses()),
   {
     name: "summarize_expenses",
     description: "สรุปรายจ่ายรวมแยกตามหมวดหมู่",
